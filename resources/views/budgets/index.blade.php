@@ -1,0 +1,12 @@
+@extends('layouts.app')
+
+@section('title', 'Anggaran Bulanan')
+@section('body-class', 'crud-layout')
+
+@section('content')
+<div class="resource-hero"><div class="resource-hero-content"><div class="resource-icon resource-icon-green"><i class="bi bi-wallet2"></i></div><div><span class="resource-eyebrow">PERENCANAAN KEUANGAN</span><h1>Anggaran Bulanan</h1><p>Atur batas pengeluaran berdasarkan kategori dan periode.</p></div></div><a href="{{ route('anggaran.create') }}" class="btn resource-add-button"><i class="bi bi-plus-lg me-2"></i>Tambah anggaran</a></div>
+<section class="resource-table-card"><div class="resource-table-heading"><div><h2>Daftar anggaran</h2><p>Anggaran hanya dapat dibuat sekali untuk kategori dan periode yang sama.</p></div></div>
+<div class="table-responsive"><table class="table table-hover resource-table"><thead><tr><th>No.</th><th>Periode</th><th>Kategori</th><th class="text-end">Nominal</th><th class="text-end">Tindakan</th></tr></thead><tbody>
+@forelse($budgets as $budget) @php $usedAmount = max(0, $usedAmounts[$budget->category_id.'-'.$budget->month.'-'.$budget->year] ?? 0); $usage = $budget->amount > 0 ? min(100, ($usedAmount / $budget->amount) * 100) : 0; @endphp<tr><td>{{ $budgets->firstItem() + $loop->index }}</td><td>{{ str_pad($budget->month, 2, '0', STR_PAD_LEFT) }}/{{ $budget->year }}</td><td class="fw-semibold">{{ $budget->category->name }}</td><td class="text-end">Rp{{ number_format($budget->amount, 0, ',', '.') }}<div class="progress mt-2" style="height: 6px"><div class="progress-bar {{ $usage >= 100 ? 'bg-danger' : ($usage >= 75 ? 'bg-warning' : 'bg-success') }}" style="width: {{ $usage }}%"></div></div><small class="text-secondary">Terpakai Rp{{ number_format($usedAmount, 0, ',', '.') }} ({{ number_format($usage, 0) }}%)</small></td><td><div class="resource-actions"><a href="{{ route('anggaran.edit', $budget) }}" class="btn btn-edit-category"><i class="bi bi-pencil-square me-1"></i>Ubah</a><form action="{{ route('anggaran.destroy', $budget) }}" method="POST" data-confirm>@csrf @method('DELETE')<button class="btn btn-delete-category"><i class="bi bi-trash3 me-1"></i>Hapus</button></form></div></td></tr>@empty<tr><td colspan="5" class="text-center py-5 text-secondary">Belum ada anggaran.</td></tr>@endforelse
+</tbody></table></div>@if($budgets->hasPages())<div class="resource-pagination">{{ $budgets->links('pagination::bootstrap-5') }}</div>@endif</section>
+@endsection

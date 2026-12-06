@@ -1,0 +1,10 @@
+@extends('layouts.app')
+
+@section('title', 'Target Tabungan')
+@section('body-class', 'crud-layout')
+
+@section('content')
+<div class="resource-hero"><div class="resource-hero-content"><div class="resource-icon resource-icon-blue"><i class="bi bi-bullseye"></i></div><div><span class="resource-eyebrow">RENCANA MASA DEPAN</span><h1>Target Tabungan</h1><p>Pantau progres tujuan keuangan Anda.</p></div></div><a href="{{ route('target.create') }}" class="btn resource-add-button"><i class="bi bi-plus-lg me-2"></i>Tambah target</a></div>
+<div class="row g-3">@forelse($goals as $goal) @php $progress = min(100, $goal->target_amount > 0 ? ($goal->current_amount / $goal->target_amount) * 100 : 0); @endphp<div class="col-12 col-md-6"><article class="card-soft p-4 h-100"><div class="d-flex justify-content-between gap-3"><div><h2 class="section-title mb-1">{{ $goal->name }}</h2><p class="text-secondary small mb-0">{{ $goal->description ?: 'Tanpa deskripsi' }}</p></div><span class="fw-bold text-success">{{ number_format($progress, 0) }}%</span></div><div class="progress my-3" style="height: 10px"><div class="progress-bar bg-success" style="width: {{ $progress }}%"></div></div><div class="d-flex justify-content-between small"><span>Terkumpul<br><strong>Rp{{ number_format($goal->current_amount, 0, ',', '.') }}</strong></span><span class="text-end">Target<br><strong>Rp{{ number_format($goal->target_amount, 0, ',', '.') }}</strong></span></div><div class="resource-actions mt-3"><a href="{{ route('target.edit', $goal) }}" class="btn btn-edit-category"><i class="bi bi-pencil-square me-1"></i>Ubah</a><form action="{{ route('target.destroy', $goal) }}" method="POST" data-confirm>@csrf @method('DELETE')<button class="btn btn-delete-category"><i class="bi bi-trash3 me-1"></i>Hapus</button></form></div></article></div>@empty<div class="col-12"><div class="card-soft text-center text-secondary p-5">Belum ada target tabungan.</div></div>@endforelse</div>
+@if($goals->hasPages())<div class="resource-pagination mt-3">{{ $goals->links('pagination::bootstrap-5') }}</div>@endif
+@endsection

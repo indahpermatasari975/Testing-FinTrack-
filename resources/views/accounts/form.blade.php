@@ -1,0 +1,11 @@
+@extends('layouts.app')
+@section('title', $account->exists ? 'Ubah Akun' : 'Tambah Akun')
+@section('body-class', 'crud-layout')
+@section('content')
+<div class="page-head crud-head"><div><h1>{{ $account->exists ? 'Ubah akun' : 'Tambah akun' }}</h1><p>Setiap akun memiliki kode tiga angka dan satu kategori.</p></div><a href="{{ route('akun.index') }}" class="btn btn-outline-secondary">← Kembali</a></div>
+<div class="card-soft form-card crud-form-card"><form class="row g-3" method="POST" action="{{ $account->exists ? route('akun.update', $account) : route('akun.store') }}">@csrf @if($account->exists) @method('PUT') @endif
+<div class="mb-3 col-md-6"><label class="form-label" for="code">Kode akun</label><input class="form-control @error('code') is-invalid @enderror" id="code" name="code" value="{{ old('code', $account->code) }}" placeholder="Contoh: 401" inputmode="numeric" maxlength="3" required>@error('code')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+<div class="mb-3 col-md-6"><label class="form-label" for="name">Nama akun</label><input class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name', $account->name) }}" placeholder="Contoh: Gaji Karyawan" required>@error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+<div class="mb-3 col-12"><label class="form-label" for="category_id">Kategori</label><select class="form-select @error('category_id') is-invalid @enderror" id="category_id" name="category_id" required><option value="">Pilih kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected((string) old('category_id', $account->category_id) === (string) $category->id)>{{ $category->name }} &#183; {{ $category->type === 'income' ? 'Pemasukan' : 'Pengeluaran' }}</option>@endforeach</select>@error('category_id')<div class="invalid-feedback">{{ $message }}</div>@enderror @if($categories->isEmpty())<div class="form-text">Buat kategori terlebih dahulu sebelum membuat akun.</div>@endif</div>
+<div class="col-12"><button class="btn btn-primary px-4" @disabled($categories->isEmpty())>Simpan akun</button> <a href="{{ route('akun.index') }}" class="btn btn-outline-secondary">Batal</a></div></form></div>
+@endsection

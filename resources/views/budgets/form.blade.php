@@ -1,0 +1,9 @@
+@extends('layouts.app')
+@section('title', $budget->exists ? 'Ubah Anggaran' : 'Tambah Anggaran')
+@section('content')
+<div class="page-head crud-head"><div><h1>{{ $budget->exists ? 'Ubah anggaran' : 'Tambah anggaran' }}</h1><p>Pilih kategori pengeluaran dan periode anggaran.</p></div><a href="{{ route('anggaran.index') }}" class="btn btn-outline-secondary">← Kembali</a></div>
+<div class="card-soft form-card crud-form-card"><form class="row g-3" method="POST" action="{{ $budget->exists ? route('anggaran.update', $budget) : route('anggaran.store') }}">@csrf @if($budget->exists) @method('PUT') @endif
+<div class="col-md-6"><label class="form-label">Kategori pengeluaran</label><select name="category_id" class="form-select" required><option value="">Pilih kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected(old('category_id', $budget->category_id) == $category->id)>{{ $category->name }}</option>@endforeach</select>@error('category_id')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+<div class="col-md-3"><label class="form-label">Bulan</label><input type="number" name="month" min="1" max="12" class="form-control" value="{{ old('month', $budget->month) }}" required></div><div class="col-md-3"><label class="form-label">Tahun</label><input type="number" name="year" min="2000" max="2100" class="form-control" value="{{ old('year', $budget->year) }}" required></div>
+<div class="col-md-6"><label class="form-label">Nominal anggaran</label><input type="number" name="amount" min="1" step="0.01" class="form-control" value="{{ old('amount', $budget->amount) }}" required></div><div class="col-12"><button class="btn btn-primary px-4">Simpan anggaran</button> <a href="{{ route('anggaran.index') }}" class="btn btn-outline-secondary">Batal</a></div></form></div>
+@endsection

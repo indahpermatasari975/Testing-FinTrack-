@@ -1,34 +1,61 @@
+
+# Log files
 *.log
-.DS_Store
+npm-debug.log*
+yarn-error.log
+
+# Environment files
 .env
 .env.backup
 .env.production
-.phpactor.json
-.phpunit.result.cache
-/.codex
-/.cursor/
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
 /auth.json
-/node_modules
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Laravel dependencies
+/vendor/
+/node_modules/
+
+# Laravel generated files
 /public/build
 /public/fonts-manifest.dev.json
 /public/hot
 /public/storage
 /storage/*.key
 /storage/pail
-/vendor
+bootstrap/compiled.php
+app/storage/
+public_html/storage
+public_html/hot
+
+# Laravel development tools
+.phpactor.json
+.phpunit.result.cache
+/.phpunit.cache
 _ide_helper.php
-Homestead.json
-Homestead.yaml
-Thumbs.db
-.gradle/
-**/.gradle/
+
+# Editor settings
+/.idea/
+/.nova/
+/.vscode/
+/.zed/
+/.cursor/
+
+# AI configuration
+/.codex/
 /.agents/
 /.claude/
 /.mcp.json
 /AGENTS.md
 /CLAUDE.md
+
+# Gradle
+.gradle/
+**/.gradle/
+
+# Other development files
+Homestead.json
+Homestead.yaml
+/.vagrant

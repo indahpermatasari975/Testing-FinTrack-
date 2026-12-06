@@ -13,7 +13,14 @@ class AccountController extends Controller
 {
     public function index(): View
     {
-        return view('accounts.index', ['accounts' => Account::with('category')->withCount('transactions')->orderBy('code')->get()]);
+        $accounts = Account::with('category')
+            ->withCount('transactions')
+            ->orderBy('code')
+            ->paginate(10);
+
+        $categories = Category::orderBy('name')->get();
+
+        return view('accounts.index', compact('accounts', 'categories'));
     }
 
     public function create(): View

@@ -4,46 +4,34 @@
 @section('body-class', 'crud-layout')
 
 @section('content')
-<div class="resource-hero">
-    <div class="resource-hero-content">
-        <div class="resource-icon resource-icon-blue"><i class="bi bi-journal-text"></i></div>
-        <div>
-            <span class="resource-eyebrow">PENGELOLAAN DATA</span>
-            <h1>Master COA</h1>
-            <p>Atur kode, nama, dan kategori akun keuangan.</p>
-        </div>
+<div class="crud-page-header">
+    <div>
+        <h1>Master COA</h1>
+        <p>Kelola kode, nama, dan kategori akun keuangan Anda</p>
     </div>
 
-    <a href="{{ route('akun.create') }}" class="btn resource-add-button">
-        <i class="bi bi-plus-lg me-2"></i>Tambah akun
-    </a>
+    <button type="button" class="btn btn-crud-add" id="btnTambahAkun">
+        <i class="bi bi-plus-lg"></i> Tambah Akun
+    </button>
 </div>
 
-<section class="resource-table-card">
-    <div class="resource-table-heading">
-        <div>
-            <h2>Daftar akun keuangan</h2>
-            <p>Jumlah akun yang tersimpan: {{ $accounts->count() }}</p>
-        </div>
-        <span class="resource-total"><i class="bi bi-journal-check me-1"></i>{{ $accounts->count() }} akun</span>
-    </div>
-
+<section class="crud-card">
     <div class="table-responsive">
-        <table class="table table-hover resource-table">
+        <table class="table crud-table-clean">
             <thead>
                 <tr>
-                    <th>No.</th>
+                    <th style="width: 70px">No</th>
                     <th>Kode</th>
-                    <th>Nama akun</th>
+                    <th>Nama Akun</th>
                     <th>Kategori</th>
                     <th>Jenis</th>
-                    <th class="text-end">Tindakan</th>
+                    <th class="text-end" style="width: 170px">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($accounts as $account)
                     <tr>
-                        <td class="text-secondary">{{ $loop->iteration }}</td>
+                        <td>{{ $accounts->firstItem() + $loop->index }}</td>
                         <td><span class="account-code">{{ $account->code }}</span></td>
                         <td class="fw-semibold">{{ $account->name }}</td>
                         <td>{{ $account->category->name }}</td>
@@ -52,32 +40,31 @@
                                 {{ $account->category->type === 'income' ? 'Pemasukan' : 'Pengeluaran' }}
                             </span>
                         </td>
-                        <td>
-                            <div class="resource-actions">
-                                <a href="{{ route('akun.edit', $account) }}" class="btn btn-edit-category">
-                                    <i class="bi bi-pencil-square me-1"></i>Ubah
-                                </a>
+                        <td class="text-end">
+                            <div class="crud-action-group">
+                                <button
+                                    type="button"
+                                    class="btn btn-crud-edit btn-edit-account"
+                                    data-action="{{ route('akun.update', $account) }}"
+                                    data-code="{{ $account->code }}"
+                                    data-name="{{ $account->name }}"
+                                    data-category-id="{{ $account->category_id }}"
+                                >
+                                    Edit
+                                </button>
+
                                 <form action="{{ route('akun.destroy', $account) }}" method="POST" data-confirm>
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-delete-category">
-                                        <i class="bi bi-trash3 me-1"></i>Hapus
-                                    </button>
+                                    <button type="submit" class="btn btn-crud-delete">Hapus</button>
                                 </form>
                             </div>
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6">
-                            <div class="resource-empty">
-                                <span><i class="bi bi-journal-x"></i></span>
-                                <h3>Belum ada akun</h3>
-                                <p>Tambahkan akun pertama untuk mulai mencatat keuangan.</p>
-                                <a href="{{ route('akun.create') }}" class="btn resource-add-button btn-sm">
-                                    <i class="bi bi-plus-lg me-1"></i>Tambah akun
-                                </a>
-                            </div>
+                        <td colspan="6" class="text-center py-5 text-secondary">
+                            Belum ada data akun. Klik "Tambah Akun" untuk menambahkan.
                         </td>
                     </tr>
                 @endforelse
@@ -85,9 +72,146 @@
         </table>
     </div>
 
-    <div class="resource-table-footer">
-        <span>Data akun FinTrack</span>
-        <span>Kode akun tersusun dari yang terkecil</span>
+    <div class="crud-card-footer">
+        <span>
+            Menampilkan {{ $accounts->firstItem() ?? 0 }} - {{ $accounts->lastItem() ?? 0 }} dari {{ $accounts->total() }} data
+        </span>
+
+        @if($accounts->hasPages())
+            <div class="crud-pagination-wrap">
+                {{ $accounts->links('pagination::bootstrap-5') }}
+            </div>
+        @endif
     </div>
 </section>
+
+{{-- Modal Tambah & Edit Akun --}}
+<div class="modal fade crud-modal" id="accountModal" tabindex="-1" aria-labelledby="accountModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="accountForm" method="POST" action="{{ route('akun.store') }}">
+                @csrf
+                <input type="hidden" name="_method" id="accountMethod" value="POST">
+                <input type="hidden" name="modal_mode" id="accountModalMode" value="{{ old('modal_mode', 'create') }}">
+                <input type="hidden" name="edit_action" id="accountEditAction" value="{{ old('edit_action') }}">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="accountModalTitle">Tambah Akun</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="accountCode" class="form-label">Kode Akun</label>
+                        <input
+                            type="text"
+                            id="accountCode"
+                            name="code"
+                            maxlength="3"
+                            inputmode="numeric"
+                            class="form-control @error('code') is-invalid @enderror"
+                            placeholder="Contoh: 401"
+                            value="{{ old('code') }}"
+                            required
+                        >
+                        @error('code')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="accountName" class="form-label">Nama Akun</label>
+                        <input
+                            type="text"
+                            id="accountName"
+                            name="name"
+                            class="form-control @error('name') is-invalid @enderror"
+                            placeholder="Contoh: Gaji Karyawan"
+                            value="{{ old('name') }}"
+                            required
+                        >
+                        @error('name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="accountCategoryId" class="form-label">Kategori</label>
+                        <select id="accountCategoryId" name="category_id" class="form-select @error('category_id') is-invalid @enderror" required>
+                            <option value="">Pilih kategori</option>
+                            @foreach($categories as $category)
+                                <option value="{{ $category->id }}" @selected((string) old('category_id') === (string) $category->id)>
+                                    {{ $category->name }} ({{ $category->type === 'income' ? 'Pemasukan' : 'Pengeluaran' }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('category_id')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-modal-cancel" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-modal-save" @disabled($categories->isEmpty())>Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
+
+@push('scripts')
+<script>
+    const accountModalEl = document.getElementById('accountModal');
+    const accountModal = new bootstrap.Modal(accountModalEl);
+    const accountForm = document.getElementById('accountForm');
+    const accountMethod = document.getElementById('accountMethod');
+    const accountModalMode = document.getElementById('accountModalMode');
+    const accountEditAction = document.getElementById('accountEditAction');
+    const accountModalTitle = document.getElementById('accountModalTitle');
+
+    const inputCode = document.getElementById('accountCode');
+    const inputAccountName = document.getElementById('accountName');
+    const inputAccountCategory = document.getElementById('accountCategoryId');
+
+    document.getElementById('btnTambahAkun').addEventListener('click', function () {
+        accountForm.action = "{{ route('akun.store') }}";
+        accountMethod.value = 'POST';
+        accountModalMode.value = 'create';
+        accountEditAction.value = '';
+        accountModalTitle.textContent = 'Tambah Akun';
+
+        inputCode.value = '';
+        inputAccountName.value = '';
+        inputAccountCategory.value = '';
+
+        accountModal.show();
+    });
+
+    document.querySelectorAll('.btn-edit-account').forEach(function (button) {
+        button.addEventListener('click', function () {
+            accountForm.action = this.dataset.action;
+            accountMethod.value = 'PUT';
+            accountModalMode.value = 'edit';
+            accountEditAction.value = this.dataset.action;
+            accountModalTitle.textContent = 'Edit Akun';
+
+            inputCode.value = this.dataset.code;
+            inputAccountName.value = this.dataset.name;
+            inputAccountCategory.value = this.dataset.categoryId;
+
+            accountModal.show();
+        });
+    });
+
+    @if($errors->any() && old('modal_mode'))
+        if ("{{ old('modal_mode') }}" === 'edit' && "{{ old('edit_action') }}") {
+            accountForm.action = "{{ old('edit_action') }}";
+            accountMethod.value = 'PUT';
+            accountModalTitle.textContent = 'Edit Akun';
+        }
+        accountModal.show();
+    @endif
+</script>
+@endpush

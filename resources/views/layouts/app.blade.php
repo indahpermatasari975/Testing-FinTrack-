@@ -1870,7 +1870,253 @@
         .resource-empty{padding:42px 15px;text-align:center}.resource-empty>span{display:grid;width:56px;height:56px;margin:0 auto 12px;place-items:center;border-radius:16px;background:#e8f8f2;color:#078f6d;font-size:23px}.resource-empty h3{margin:0 0 5px;color:#263d56;font-size:14px;font-weight:750}.resource-empty p{margin:0 0 14px;color:#8795a5;font-size:12px}.resource-pagination{padding:17px 0 5px}.resource-pagination nav{display:flex;justify-content:flex-end}.resource-pagination .pagination{align-items:center;gap:5px;margin:0}.resource-pagination .page-item{margin:0}.resource-pagination .page-link{display:flex;min-width:35px;height:35px;align-items:center;justify-content:center;padding:6px 11px;border:1px solid #e1e9ef;border-radius:9px!important;background:#fff;color:#536b80;font-size:12px;font-weight:600;box-shadow:0 2px 5px #17354a08;transition:all .16s ease}.resource-pagination .page-link:hover{border-color:#a9dfce;background:#f2faf6;color:#078f6d}.resource-pagination .page-item.active .page-link{border-color:#078f6d;background:linear-gradient(135deg,#07966f,#08a879);color:#fff;box-shadow:0 4px 10px #078f6d30}.resource-pagination .page-item.disabled .page-link{border-color:#edf1f4;background:#f8fafb;color:#b3bec8;box-shadow:none}.resource-table-footer{display:flex;justify-content:space-between;gap:10px;padding:13px 2px;margin-top:5px;border-top:1px solid #edf1f4;color:#8a98a8;font-size:10px}
         @media(max-width:900px){.resource-table-card{padding-right:14px;padding-left:14px}}
         @media(max-width:600px){.sidebar{width:auto}.main{margin-left:0}.topbar{height:52px;padding:0 14px}.page,body.crud-layout .page{padding:20px 14px 32px}.page-head h1,body.crud-layout .crud-head h1{font-size:22px}.resource-hero{align-items:flex-start;flex-direction:column;padding:19px 17px}.resource-hero-content{align-items:flex-start}.resource-icon{width:45px;height:45px;flex-basis:45px;border-radius:12px;font-size:19px}.resource-hero h1{font-size:21px}.resource-hero p{font-size:12px}.resource-table-card{padding:16px 11px 0}.resource-table-heading{align-items:flex-start}.resource-total{font-size:10px}.resource-table-footer{flex-direction:column}.resource-pagination nav{justify-content:center}.resource-pagination .pagination{flex-wrap:wrap}body.crud-layout .crud-form-card{padding:20px 16px}}
+
+        /* ========================================
+           BADGE NOTIFIKASI & HALAMAN CRUD SERAGAM
+        ======================================== */
+
+        .notification-sidebar-badge {
+            margin-left: auto;
+            min-width: 21px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: #d8fbef;
+            color: #087a5b;
+            text-align: center;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .crud-page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .crud-page-header h1 {
+            margin: 0 0 4px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #132d48;
+            letter-spacing: -.4px;
+        }
+
+        .crud-page-header p {
+            margin: 0;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .btn-crud-add {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #07966f;
+            color: #ffffff;
+            border: 1px solid #07966f;
+            border-radius: 9px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .btn-crud-add:hover {
+            background: #067c5c;
+            border-color: #067c5c;
+            color: #ffffff;
+        }
+
+        .crud-card {
+            background: #ffffff;
+            border: 1px solid #e5ebf1;
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+            overflow: hidden;
+        }
+
+        .crud-table-clean {
+            margin-bottom: 0;
+        }
+
+        .crud-table-clean thead th {
+            background: #f4f7fb;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 14px 18px;
+            border-bottom: 1px solid #e5ebf1;
+        }
+
+        .crud-table-clean tbody td {
+            padding: 14px 18px;
+            color: #334155;
+            font-size: 13px;
+            border-color: #eef2f6;
+            vertical-align: middle;
+        }
+
+        .crud-table-clean tbody tr:hover {
+            background: #f8fbfd;
+        }
+
+        .crud-action-group {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .crud-action-group form {
+            margin: 0;
+        }
+
+        .btn-crud-edit {
+            background: #6d9de6;
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 5px 15px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .btn-crud-edit:hover {
+            background: #5588d6;
+            color: #ffffff;
+        }
+
+        .btn-crud-delete {
+            background: #df7773;
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 5px 13px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .btn-crud-delete:hover {
+            background: #cc5f5b;
+            color: #ffffff;
+        }
+
+        .crud-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            background: #ffffff;
+            border-top: 1px solid #eef2f6;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .crud-pagination-wrap .pagination {
+            margin: 0;
+            gap: 6px;
+        }
+
+        .crud-pagination-wrap .page-link {
+            min-width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 10px;
+            border-radius: 7px !important;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .crud-pagination-wrap .page-item.active .page-link {
+            background: #0d7a9c;
+            border-color: #0d7a9c;
+            color: #ffffff;
+        }
+
+        .crud-modal .modal-content {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+        }
+
+        .crud-modal .modal-header {
+            border-bottom: 1px solid #eef2f6;
+            padding: 18px 22px 14px;
+        }
+
+        .crud-modal .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #132d48;
+        }
+
+        .crud-modal .modal-body {
+            padding: 18px 22px;
+        }
+
+        .crud-modal .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 6px;
+        }
+
+        .crud-modal .modal-footer {
+            border-top: none;
+            padding: 4px 22px 20px;
+            gap: 8px;
+        }
+
+        .btn-modal-cancel {
+            background: #eef2f6;
+            color: #475569;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 18px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .btn-modal-cancel:hover {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .btn-modal-save {
+            background: #07966f;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .btn-modal-save:hover {
+            background: #067c5c;
+            color: #ffffff;
+        }
+
+        @media(max-width: 600px) {
+            .crud-page-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .crud-card-footer {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
     </style>
+    @stack('styles')
 </head>
 
 <body class="@yield('body-class')">
@@ -1931,10 +2177,13 @@
             <span class="side-text">Anggaran Bulanan</span>
         </a>
 
-        <a class="side-link {{ request()->routeIs('target.*') ? 'active' : '' }}"
-           href="{{ route('target.index') }}">
-            <span class="side-icon"><i class="bi bi-bullseye"></i></span>
-            <span class="side-text">Target Tabungan</span>
+        <a class="side-link {{ request()->routeIs('notifikasi.*') ? 'active' : '' }}"
+           href="{{ route('notifikasi.index') }}">
+            <span class="side-icon"><i class="bi bi-bell"></i></span>
+            <span class="side-text">Notifikasi</span>
+            @if(($unreadNotificationsCount ?? 0) > 0)
+                <span class="notification-sidebar-badge">{{ $unreadNotificationsCount > 99 ? '99+' : $unreadNotificationsCount }}</span>
+            @endif
         </a>
 
         <a class="side-link {{ request()->routeIs('laporan.*') ? 'active' : '' }}"

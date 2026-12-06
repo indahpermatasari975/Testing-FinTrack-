@@ -14,20 +14,9 @@ class CategoryController extends Controller
     {
         $categories = Category::withCount('accounts')
             ->orderBy('name')
-            ->get();
+            ->paginate(10);
 
-        $totalKategori = Category::count();
-
-        $totalPemasukan = Category::where('type', 'income')->count();
-
-        $totalPengeluaran = Category::where('type', 'expense')->count();
-
-        return view('categories.index', compact(
-            'categories',
-            'totalKategori',
-            'totalPemasukan',
-            'totalPengeluaran'
-        ));
+        return view('categories.index', compact('categories'));
     }
 
     // Menampilkan form tambah kategori

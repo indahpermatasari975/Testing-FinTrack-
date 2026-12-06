@@ -12,7 +12,16 @@ class TransactionController extends Controller
 {
     public function index(): View
     {
-        return view('transactions.index', ['transactions' => Transaction::with('account.category')->latest('transaction_date')->latest('id')->paginate(10)]);
+        $transactions = Transaction::with('account.category')
+            ->latest('transaction_date')
+            ->latest('id')
+            ->paginate(10);
+
+        $accounts = Account::with('category')
+            ->orderBy('code')
+            ->get();
+
+        return view('transactions.index', compact('transactions', 'accounts'));
     }
 
     public function create(): View

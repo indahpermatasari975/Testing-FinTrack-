@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Transaction;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -11,60 +12,89 @@ class ReportController extends Controller
     public function index(Request $request): View
     {
         $latestDate = Transaction::max('transaction_date');
-        $endMonth = $request->validate(['bulan' => ['nullable', 'date_format:Y-m']])['bulan'] ?? ($latestDate ? date('Y-m', strtotime($latestDate)) : now()->format('Y-m'));
-        $months = collect(range(2, 0))->map(fn (int $offset): string => date('Y-m', strtotime($endMonth.'-01 -'.$offset.' months')));
-        $transactions = Transaction::with('account.category')
-            ->whereBetween('transaction_date', [$months->first().'-01', date('Y-m-t', strtotime($endMonth.'-01'))])
-            ->get();
-        $categories = $transactions->pluck('account.category.name')->unique()->sort()->values();
-        $rows = $categories->map(function (string $categoryName) use ($transactions, $months): array {
-            $categoryTransactions = $transactions->where('account.category.name', $categoryName);
-            $type = $categoryTransactions->first()->account->category->type;
+        $selectedMonth = $request->validate([
+            'bulan' => ['nullable', 'date_format:Y-m'],
+        ])['bulan'] ?? ($latestDate ? date('Y-m', strtotime($latestDate)) : now('Asia/Jakarta')->format('Y-m'));
+        $monthStart = $selectedMonth.'-01';
+        $months = collect(range(2, 0))
+            ->map(fn (int $offset): string => date('Y-m', strtotime($monthStart.' -'.$offset.' months')));
+
+        $monthlyCategoryTotals = [];
+
+        foreach ($months as $month) {
+            $monthStartDate = $month.'-01';
+            $monthEndDate = date('Y-m-t', strtotime($monthStartDate));
+
+            $monthlyCategoryTotals[$month] = Transaction::query()
+                ->join('accounts', 'transactions.account_id', '=', 'accounts.id')
+                ->whereBetween('transactions.transaction_date', [$monthStartDate, $monthEndDate])
+                ->select('accounts.category_id')
+                ->selectRaw('SUM(transactions.credit) as income_amount')
+                ->selectRaw('SUM(transactions.debit) as expense_amount')
+                ->groupBy('accounts.category_id')
+                ->get()
+                ->keyBy('category_id');
+        }
+
+        $categories = Category::where('type', 'income')
+            ->orderBy('name')
+            ->get()
+            ->concat(Category::where('type', 'expense')->orderBy('name')->get());
+
+        $rows = $categories->map(function (Category $category) use ($monthlyCategoryTotals, $months): array {
             $amounts = [];
 
             foreach ($months as $month) {
-                $monthTransactions = $categoryTransactions->filter(fn (Transaction $transaction): bool => $transaction->transaction_date->format('Y-m') === $month);
-                $amounts[$month] = $type === 'income'
-                    ? (float) $monthTransactions->sum('credit')
-                    : (float) $monthTransactions->sum('debit');
+                $totals = $monthlyCategoryTotals[$month]->get($category->id);
+                $amounts[$month] = $category->type === 'income'
+                    ? (float) ($totals?->income_amount ?? 0)
+                    : (float) ($totals?->expense_amount ?? 0);
             }
 
-            return ['name' => $categoryName, 'type' => $type, 'months' => $amounts];
+            return [
+                'name' => $category->name,
+                'type' => $category->type,
+                'months' => $amounts,
+            ];
         });
+
         $totals = [];
 
         foreach ($months as $month) {
-            $monthTransactions = $transactions->filter(fn (Transaction $transaction): bool => $transaction->transaction_date->format('Y-m') === $month);
-            $income = (float) $monthTransactions->sum('credit');
-            $expense = (float) $monthTransactions->sum('debit');
-            $totals[$month] = ['income' => $income, 'expense' => $expense, 'net' => $income - $expense];
+            $totalIncome = (float) $rows->where('type', 'income')->sum(fn (array $row): float => $row['months'][$month]);
+            $totalExpense = (float) $rows->where('type', 'expense')->sum(fn (array $row): float => $row['months'][$month]);
+            $totals[$month] = [
+                'income' => $totalIncome,
+                'expense' => $totalExpense,
+                'net' => $totalIncome - $totalExpense,
+            ];
         }
 
         $exportRows = [
             ['LAPORAN LABA RUGI'],
-            ['Ringkasan pemasukan dan pengeluaran selama tiga bulan'],
+            ['Laporan tiga bulan sampai '.date('F Y', strtotime($monthStart))],
             [],
             array_merge(['Kategori'], $months->map(fn (string $month): string => date('M Y', strtotime($month.'-01')).' (Rp)')->all()),
-            ['UANG MASUK'],
+            ['PEMASUKAN'],
         ];
 
         foreach ($rows->where('type', 'income') as $row) {
             $exportRows[] = array_merge([$row['name']], array_values($row['months']));
         }
 
-        $exportRows[] = array_merge(['Jumlah pemasukan'], $months->map(fn (string $month): float => $totals[$month]['income'])->all());
+        $exportRows[] = array_merge(['Total Pemasukan'], $months->map(fn (string $month): float => $totals[$month]['income'])->all());
         $exportRows[] = [];
-        $exportRows[] = ['UANG KELUAR'];
+        $exportRows[] = ['PENGELUARAN'];
 
         foreach ($rows->where('type', 'expense') as $row) {
             $exportRows[] = array_merge([$row['name']], array_values($row['months']));
         }
 
-        $exportRows[] = array_merge(['Jumlah pengeluaran'], $months->map(fn (string $month): float => $totals[$month]['expense'])->all());
+        $exportRows[] = array_merge(['Total Pengeluaran'], $months->map(fn (string $month): float => $totals[$month]['expense'])->all());
         $exportRows[] = [];
-        $exportRows[] = array_merge(['Sisa uang'], $months->map(fn (string $month): float => $totals[$month]['net'])->all());
-        $exportRows[] = ['Laporan dibuat dari transaksi yang tersimpan di FinTrack.'];
+        $exportRows[] = array_merge(['Net Income'], $months->map(fn (string $month): float => $totals[$month]['net'])->all());
+        $columnCount = $months->count() + 1;
 
-        return view('reports.index', compact('months', 'rows', 'totals', 'endMonth', 'exportRows'));
+        return view('reports.index', compact('months', 'rows', 'totals', 'selectedMonth', 'exportRows', 'columnCount'));
     }
 }

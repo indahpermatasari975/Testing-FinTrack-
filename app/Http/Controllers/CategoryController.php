@@ -10,13 +10,29 @@ use Illuminate\Http\Request;
 class CategoryController extends Controller
 {
     // Menampilkan daftar kategori
-    public function index(): View
+    public function index(Request $request): View
     {
-        $categories = Category::withCount('accounts')
-            ->orderBy('name')
-            ->paginate(10);
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'type' => ['nullable', 'in:income,expense'],
+        ]);
 
-        return view('categories.index', compact('categories'));
+        $query = Category::withCount('accounts');
+
+        if (! empty($filters['search'])) {
+            $query->where('name', 'like', '%'.$filters['search'].'%');
+        }
+
+        if (! empty($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
+        $categories = $query
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('categories.index', compact('categories', 'filters'));
     }
 
     // Menampilkan form tambah kategori

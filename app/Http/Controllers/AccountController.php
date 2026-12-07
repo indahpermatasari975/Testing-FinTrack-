@@ -11,16 +11,34 @@ use Illuminate\Validation\Rule;
 
 class AccountController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $accounts = Account::with('category')
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+        ]);
+
+        $query = Account::with('category')
             ->withCount('transactions')
+            ->when(! empty($filters['search']), function ($query) use ($filters): void {
+                $search = '%'.$filters['search'].'%';
+                $query->where(function ($query) use ($search): void {
+                    $query->where('code', 'like', $search)
+                        ->orWhere('name', 'like', $search);
+                });
+            })
+            ->when(! empty($filters['category_id']), function ($query) use ($filters): void {
+                $query->where('category_id', $filters['category_id']);
+            });
+
+        $accounts = $query
             ->orderBy('code')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         $categories = Category::orderBy('name')->get();
 
-        return view('accounts.index', compact('accounts', 'categories'));
+        return view('accounts.index', compact('accounts', 'categories', 'filters'));
     }
 
     public function create(): View

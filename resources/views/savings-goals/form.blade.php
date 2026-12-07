@@ -1,9 +1,0 @@
-@extends('layouts.app')
-@section('title', $goal->exists ? 'Ubah Target Tabungan' : 'Tambah Target Tabungan')
-@section('content')
-<div class="page-head crud-head"><div><h1>{{ $goal->exists ? 'Ubah target tabungan' : 'Tambah target tabungan' }}</h1><p>Tentukan target dan nominal yang sudah terkumpul.</p></div><a href="{{ route('target.index') }}" class="btn btn-outline-secondary">← Kembali</a></div>
-<div class="card-soft form-card crud-form-card"><form class="row g-3" method="POST" action="{{ $goal->exists ? route('target.update', $goal) : route('target.store') }}">@csrf @if($goal->exists) @method('PUT') @endif
-<div class="col-md-6"><label class="form-label">Nama target</label><input name="name" class="form-control" value="{{ old('name', $goal->name) }}" required>@error('name')<div class="text-danger small">{{ $message }}</div>@enderror</div><div class="col-md-6"><label class="form-label">Tanggal target</label><input type="date" name="target_date" class="form-control" value="{{ old('target_date', optional($goal->target_date)->format('Y-m-d')) }}"></div>
-<div class="col-md-6"><label class="form-label">Target nominal</label><input type="number" name="target_amount" min="1" step="0.01" class="form-control" value="{{ old('target_amount', $goal->target_amount) }}" required></div><div class="col-md-6"><label class="form-label">Sudah terkumpul</label><input type="number" name="current_amount" min="0" step="0.01" class="form-control" value="{{ old('current_amount', $goal->current_amount ?: 0) }}" required></div>
-<div class="col-12"><label class="form-label">Deskripsi</label><textarea name="description" class="form-control" rows="3">{{ old('description', $goal->description) }}</textarea></div><div class="col-12"><button class="btn btn-primary px-4">Simpan target</button> <a href="{{ route('target.index') }}" class="btn btn-outline-secondary">Batal</a></div></form></div>
-@endsection

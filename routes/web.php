@@ -7,7 +7,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinancialNotificationController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ReportController;
-use App\Http\Controllers\SavingsGoalController;
 use App\Http\Controllers\TransactionController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +20,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('kategori', CategoryController::class)->except(['show'])->parameters(['kategori' => 'category']);
     Route::resource('akun', AccountController::class)->except(['show'])->parameters(['akun' => 'account']);
+    Route::get('/transaksi/export', [TransactionController::class, 'export'])->name('transaksi.export');
     Route::resource('transaksi', TransactionController::class)->except(['show'])->parameters(['transaksi' => 'transaction']);
     Route::resource('anggaran', BudgetController::class)->except(['show'])->parameters(['anggaran' => 'budget']);
     Route::get('/notifikasi', [FinancialNotificationController::class, 'index'])->name('notifikasi.index');
@@ -28,6 +28,5 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/notifikasi/{financialNotification}', [FinancialNotificationController::class, 'show'])->name('notifikasi.show');
     Route::post('/notifikasi/{financialNotification}/baca', [FinancialNotificationController::class, 'markAsRead'])->name('notifikasi.read');
     Route::delete('/notifikasi/{financialNotification}', [FinancialNotificationController::class, 'destroy'])->name('notifikasi.destroy');
-    Route::resource('target-tabungan', SavingsGoalController::class)->except(['show'])->parameters(['target-tabungan' => 'savingsGoal'])->names('target');
     Route::get('/laporan', [ReportController::class, 'index'])->name('laporan.index');
 });

@@ -5,43 +5,76 @@
 
 @section('content')
 <div class="dashboard-page">
-    <div class="dashboard-heading">
-        <h1>Dashboard</h1>
-        <p>Ringkasan kondisi keuangan Anda</p>
+    <div class="dashboard-heading d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+        <div>
+            <h1>Dashboard</h1>
+            <p>Ringkasan kondisi keuangan Anda</p>
+        </div>
+        <form method="GET" action="{{ route('dashboard') }}" class="dashboard-period-form d-flex align-items-end flex-wrap gap-2">
+            <div>
+                <label for="dashboardMonth" class="form-label mb-1">Ringkasan keuangan · bulan</label>
+                <input type="month" id="dashboardMonth" name="month" class="form-control form-control-sm" value="{{ $selectedMonth }}" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Tampilkan</button>
+            <a href="{{ route('dashboard') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </form>
     </div>
 
     <div class="row dashboard-stats">
         <div class="col-12 col-md-6 col-xl-3"><article class="card-soft stat-card">
             <span class="stat-icon icon-green"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <div class="stat-label">Total Pemasukan</div><div class="stat-number">Rp{{ number_format($income, 0, ',', '.') }}</div><div class="stat-foot">&#8593; +12% dari bulan lalu</div>
+            <div class="stat-label">Total Pemasukan</div><div class="stat-number">Rp{{ number_format($income, 0, ',', '.') }}</div>
+            <div class="stat-foot">
+                @if($previousIncome > 0)
+                    {{ $incomeTrend }} {{ number_format(abs(($income - $previousIncome) / $previousIncome * 100), 1, ',', '.') }}% dari bulan lalu
+                @else
+                    Belum ada pemasukan bulan lalu
+                @endif
+            </div>
         </article></div>
         <div class="col-12 col-md-6 col-xl-3"><article class="card-soft stat-card">
             <span class="stat-icon icon-red"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M16 17H7V8" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <div class="stat-label">Total Pengeluaran</div><div class="stat-number">Rp{{ number_format($expense, 0, ',', '.') }}</div><div class="stat-foot">&#8593; +5% dari bulan lalu</div>
+            <div class="stat-label">Total Pengeluaran</div><div class="stat-number">Rp{{ number_format($expense, 0, ',', '.') }}</div>
+            <div class="stat-foot">
+                @if($previousExpense > 0)
+                    {{ $expenseTrend }} {{ number_format(abs(($expense - $previousExpense) / $previousExpense * 100), 1, ',', '.') }}% dari bulan lalu
+                @else
+                    Belum ada pengeluaran bulan lalu
+                @endif
+            </div>
         </article></div>
         <div class="col-12 col-md-6 col-xl-3"><article class="card-soft stat-card">
             <span class="stat-icon icon-blue"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v18M7 6h10M7 6l-4 8h8L7 6Zm10 0-4 8h8l-4-8ZM5 18h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <div class="stat-label">Pendapatan Bersih</div><div class="stat-number">Rp{{ number_format($net, 0, ',', '.') }}</div><div class="stat-foot">&#8593; +14% dari bulan lalu</div>
+            <div class="stat-label">Pendapatan Bersih</div><div class="stat-number">Rp{{ number_format($net, 0, ',', '.') }}</div>
+            <div class="stat-foot">{{ $netTrend }} Rp{{ number_format(abs($netChange), 0, ',', '.') }} dari bulan lalu</div>
         </article></div>
         <div class="col-12 col-md-6 col-xl-3"><article class="card-soft stat-card">
             <span class="stat-icon icon-green"><i class="bi bi-wallet2"></i></span>
-            <div class="stat-label">Anggaran Bulan Ini</div><div class="stat-number">Rp{{ number_format($totalBudget, 0, ',', '.') }}</div><div class="stat-foot">Batas pengeluaran kategori</div>
+            <div class="stat-label">Total Anggaran</div><div class="stat-number">Rp{{ number_format($totalBudget, 0, ',', '.') }}</div><div class="stat-foot">Untuk periode yang dipilih</div>
         </article></div>
     </div>
 
     <div class="row dashboard-panels">
-        <div class="col-6"><section class="card-soft section-card dashboard-panel h-100">
-            <div class="panel-heading"><h2 class="section-title"><span class="panel-symbol"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M2 14h12M4 12V8m4 4V4m4 8V6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span> Grafik Keuangan Bulanan</h2><div class="legend"><span></span>Pemasukan <span class="orange"></span>Pengeluaran</div></div>
-            @php $maximum = max(20000000, (float) $months->max('income'), (float) $months->max('expense')); @endphp
+        <div class="col-12 col-xl-6">
+            <section class="card-soft section-card dashboard-panel dashboard-chart-panel">
+            <div class="panel-heading dashboard-chart-heading">
+                <h2 class="section-title"><span class="panel-symbol"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M2 14h12M4 12V8m4 4V4m4 8V6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span> Pemasukan &amp; Pengeluaran</h2>
+                <div class="dashboard-chart-year">
+                    <span>Tahun grafik</span>
+                    <strong>{{ $selectedChartYear }}</strong>
+                </div>
+            </div>
+            <div class="legend dashboard-chart-legend"><span></span>Pemasukan <span class="orange"></span>Pengeluaran</div>
+            @php $maximum = max(1, (float) collect($chartMonths)->max('income'), (float) collect($chartMonths)->max('expense')); @endphp
             <div class="finance-chart">
                 <div class="chart-scale"><span>{{ number_format($maximum / 1000000, 0, ',', '.') }} jt</span><span>{{ number_format($maximum * .75 / 1000000, 0, ',', '.') }} jt</span><span>{{ number_format($maximum * .5 / 1000000, 0, ',', '.') }} jt</span><span>{{ number_format($maximum * .25 / 1000000, 0, ',', '.') }} jt</span><span>0 jt</span></div>
                 <div class="chart-main"><div class="chart-guides"><i></i><i></i><i></i><i></i></div>
-                    @forelse($months as $month)
+                    @foreach($chartMonths as $month)
                         @php
-                            $incomeHeight = max(2, ((float) $month->income / $maximum) * 100);
-                            $expenseHeight = max(2, ((float) $month->expense / $maximum) * 100);
-                            $incomeInMillions = (float) $month->income / 1000000;
-                            $expenseInMillions = (float) $month->expense / 1000000;
+                            $incomeHeight = max(2, ((float) $month['income'] / $maximum) * 100);
+                            $expenseHeight = max(2, ((float) $month['expense'] / $maximum) * 100);
+                            $incomeInMillions = (float) $month['income'] / 1000000;
+                            $expenseInMillions = (float) $month['expense'] / 1000000;
                             $incomeDecimals = floor($incomeInMillions) === $incomeInMillions ? 0 : 1;
                             $expenseDecimals = floor($expenseInMillions) === $expenseInMillions ? 0 : ($expenseInMillions < 1 ? 2 : 1);
                         @endphp
@@ -50,21 +83,59 @@
                                 <div class="bar-column"><span class="bar-value" style="bottom:calc({{ $incomeHeight }}% + 3px)">{{ number_format($incomeInMillions, $incomeDecimals, ',', '.') }} jt</span><div class="bar income-bar" style="height:{{ $incomeHeight }}%"></div></div>
                                 <div class="bar-column"><span class="bar-value" style="bottom:calc({{ $expenseHeight }}% + 3px)">{{ number_format($expenseInMillions, $expenseDecimals, ',', '.') }} jt</span><div class="bar expense-bar" style="height:{{ $expenseHeight }}%"></div></div>
                             </div>
-                            <span class="month-name">{{ date('M Y', strtotime($month->month.'-01')) }}</span>
+                            <span class="month-name">{{ $month['label'] }}</span>
                         </div>
-                    @empty
-                        <div class="empty-state chart-empty">Belum ada transaksi untuk dibuat grafik.</div>
-                    @endforelse
+                    @endforeach
                 </div>
             </div>
-        </section></div>
+            </section>
 
-        <div class="col-6"><section class="card-soft section-card dashboard-panel h-100">
+            <section class="card-soft section-card dashboard-panel calendar-panel">
+                <div class="panel-heading calendar-heading">
+                    <h2 class="section-title">Kalender transaksi</h2>
+                    <div class="calendar-navigation">
+                        <a href="{{ route('dashboard', ['month' => $previousCalendarMonth]) }}" aria-label="Bulan sebelumnya">&lsaquo;</a>
+                        <strong>{{ $calendarMonthLabel }}</strong>
+                        <a href="{{ route('dashboard', ['month' => $nextCalendarMonth]) }}" aria-label="Bulan berikutnya">&rsaquo;</a>
+                    </div>
+                </div>
+                <div class="calendar-grid calendar-weekdays" aria-hidden="true">
+                    @foreach(['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as $weekday)
+                        <span>{{ $weekday }}</span>
+                    @endforeach
+                </div>
+                <div class="calendar-grid calendar-days">
+                    @foreach($calendarCells as $day)
+                        @if($day === null)
+                            <span class="calendar-day calendar-empty" aria-hidden="true"></span>
+                        @else
+                            @php
+                                $calendarDate = sprintf('%s-%02d', $selectedMonth, $day);
+                                $dayTransactionCount = $calendarTransactionCounts->get($day, 0);
+                            @endphp
+                            <a
+                                href="{{ route('transaksi.index', ['start_date' => $calendarDate, 'end_date' => $calendarDate]) }}"
+                                class="calendar-day {{ $calendarDate === $today ? 'is-today' : '' }}"
+                                aria-label="{{ $calendarDate }}: {{ $dayTransactionCount }} transaksi"
+                                title="{{ $dayTransactionCount }} transaksi"
+                            >
+                                <span>{{ $day }}</span>
+                                @if($dayTransactionCount > 0)
+                                    <span class="calendar-count">{{ $dayTransactionCount }} transaksi</span>
+                                @endif
+                            </a>
+                        @endif
+                    @endforeach
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-xl-6"><section class="card-soft section-card dashboard-panel">
             <div class="panel-heading"><h2 class="section-title"><span class="panel-symbol"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M6 3h8M6 8h8M6 13h8M2 3h.1M2 8h.1M2 13h.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span> Transaksi Terbaru</h2><a href="{{ route('transaksi.index') }}" class="see-all">Lihat Semua &#8594;</a></div>
-            <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>Tanggal</th><th>COA</th><th>Deskripsi</th><th class="text-end">Jumlah</th></tr></thead><tbody>
+            <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>Tanggal</th><th>Nama Akun</th><th>Keterangan</th><th class="text-end">Nominal</th></tr></thead><tbody>
             @forelse($transactions as $transaction)
                 @php $transactionAmount = $transaction->credit > 0 ? $transaction->credit : $transaction->debit; @endphp
-                <tr><td class="text-nowrap">{{ $transaction->transaction_date->format('j M Y') }}</td><td>{{ $transaction->account->code }}</td><td class="description-cell">{{ $transaction->description }}</td><td class="text-end text-nowrap">Rp{{ number_format($transactionAmount, 0, ',', '.') }}</td></tr>
+                <tr><td class="text-nowrap">{{ $transaction->transaction_date->format('j M Y') }}</td><td>{{ $transaction->account->name }}</td><td class="description-cell">{{ $transaction->description }}</td><td class="text-end text-nowrap">Rp{{ number_format($transactionAmount, 0, ',', '.') }}</td></tr>
             @empty
                 <tr><td colspan="4" class="text-center text-secondary py-4">Belum ada transaksi.</td></tr>
             @endforelse
@@ -73,4 +144,166 @@
     </div>
 </div>
 @endsection
+
+@push('styles')
+<style>
+    .dashboard-chart-heading {
+        height: auto;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-chart-year,
+    .calendar-navigation {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .dashboard-chart-year {
+        color: #50657a;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .dashboard-chart-year strong {
+        padding: 5px 9px;
+        border-radius: 7px;
+        background: #eaf7f1;
+        color: #087c5b;
+        font-size: 13px;
+    }
+
+    .dashboard-chart-legend {
+        margin-top: 6px;
+    }
+
+    .finance-chart {
+        overflow-x: auto;
+    }
+
+    .finance-chart .chart-main {
+        min-width: 500px;
+    }
+
+    body.dashboard-layout .dashboard-panels .dashboard-panel {
+        min-height: 0;
+    }
+
+    body.dashboard-layout .dashboard-chart-panel .finance-chart {
+        height: 190px;
+    }
+
+    body.dashboard-layout .dashboard-chart-panel .chart-scale {
+        height: 155px;
+    }
+
+    body.dashboard-layout .dashboard-chart-panel .chart-main {
+        height: 185px;
+    }
+
+    body.dashboard-layout .dashboard-chart-panel .chart-bars {
+        height: 155px;
+    }
+
+    .calendar-panel {
+        margin-top: 14px;
+        min-height: 0 !important;
+    }
+
+    .calendar-heading {
+        height: auto;
+        margin-bottom: 12px;
+    }
+
+    .calendar-navigation a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border: 1px solid #dce8e2;
+        border-radius: 7px;
+        color: #087c5b;
+        font-size: 20px;
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    .calendar-navigation a:hover {
+        background: #edf8f3;
+    }
+
+    .calendar-navigation strong {
+        min-width: 120px;
+        color: #263b32;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 5px;
+    }
+
+    .calendar-weekdays {
+        margin-bottom: 5px;
+        color: #718078;
+        font-size: 11px;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .calendar-day {
+        display: flex;
+        min-height: 34px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #edf1ef;
+        border-radius: 8px;
+        color: #34443d;
+        font-size: 12px;
+        text-decoration: none;
+    }
+
+    a.calendar-day:hover {
+        border-color: #9bd5bb;
+        background: #f2faf6;
+        color: #087c5b;
+    }
+
+    .calendar-day.is-today {
+        border-color: #07966f;
+        background: #eaf7f1;
+        color: #087c5b;
+        font-weight: 700;
+    }
+
+    .calendar-day.calendar-empty {
+        border-color: transparent;
+    }
+
+    .calendar-count {
+        color: #07966f;
+        font-size: 9px;
+        font-weight: 500;
+    }
+
+    @media (max-width: 575px) {
+        .calendar-grid {
+            gap: 3px;
+        }
+
+        .calendar-day {
+            min-height: 31px;
+            border-radius: 6px;
+        }
+
+        .calendar-count {
+            font-size: 8px;
+        }
+    }
+</style>
+@endpush
 

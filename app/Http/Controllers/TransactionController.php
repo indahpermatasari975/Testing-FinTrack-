@@ -5,23 +5,127 @@ namespace App\Http\Controllers;
 use App\Models\Account;
 use App\Models\Transaction;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class TransactionController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $transactions = Transaction::with('account.category')
+        $filters = $this->validatedFilters($request);
+        $query = $this->filteredTransactions($filters);
+
+        $summary = (clone $query)->toBase()
+            ->selectRaw('COALESCE(SUM(transactions.credit), 0) as total_income')
+            ->selectRaw('COALESCE(SUM(transactions.debit), 0) as total_expense')
+            ->selectRaw('COUNT(*) as transaction_count')
+            ->first();
+
+        $transactions = $query
             ->latest('transaction_date')
             ->latest('id')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         $accounts = Account::with('category')
             ->orderBy('code')
             ->get();
 
-        return view('transactions.index', compact('transactions', 'accounts'));
+        $totalIncome = (float) $summary->total_income;
+        $totalExpense = (float) $summary->total_expense;
+        $transactionCount = (int) $summary->transaction_count;
+
+        return view('transactions.index', compact(
+            'transactions',
+            'accounts',
+            'filters',
+            'totalIncome',
+            'totalExpense',
+            'transactionCount',
+        ));
+    }
+
+    public function export(Request $request): JsonResponse
+    {
+        $filters = $this->validatedFilters($request);
+        $query = $this->filteredTransactions($filters);
+        $summary = (clone $query)->toBase()
+            ->selectRaw('COALESCE(SUM(transactions.credit), 0) as total_income')
+            ->selectRaw('COALESCE(SUM(transactions.debit), 0) as total_expense')
+            ->first();
+
+        $transactions = $query
+            ->orderBy('transaction_date')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Transaction $transaction): array => [
+                'date' => $transaction->transaction_date->format('Y-m-d'),
+                'account_code' => $transaction->account->code,
+                'account_name' => $transaction->account->name,
+                'description' => $transaction->description,
+                'debit' => (float) $transaction->debit,
+                'credit' => (float) $transaction->credit,
+            ]);
+
+        return response()->json([
+            'transactions' => $transactions,
+            'total_income' => (float) $summary->total_income,
+            'total_expense' => (float) $summary->total_expense,
+        ]);
+    }
+
+    private function validatedFilters(Request $request): array
+    {
+        return $request->validate([
+            'start_date' => ['nullable', 'date_format:Y-m-d'],
+            'end_date' => [
+                'nullable',
+                'date_format:Y-m-d',
+                Rule::when($request->filled('start_date'), ['after_or_equal:start_date']),
+            ],
+            'account_id' => ['nullable', 'integer', 'exists:accounts,id'],
+            'type' => ['nullable', 'in:income,expense'],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+    }
+
+    private function filteredTransactions(array $filters): Builder
+    {
+        $query = Transaction::with('account.category');
+
+        if (! empty($filters['start_date'])) {
+            $query->whereDate('transaction_date', '>=', $filters['start_date']);
+        }
+
+        if (! empty($filters['end_date'])) {
+            $query->whereDate('transaction_date', '<=', $filters['end_date']);
+        }
+
+        if (! empty($filters['account_id'])) {
+            $query->where('account_id', $filters['account_id']);
+        }
+
+        if (! empty($filters['type'])) {
+            $query->whereHas('account.category', function ($query) use ($filters): void {
+                $query->where('type', $filters['type']);
+            });
+        }
+
+        if (! empty($filters['search'])) {
+            $search = '%'.$filters['search'].'%';
+            $query->where(function ($query) use ($search): void {
+                $query->where('description', 'like', $search)
+                    ->orWhereHas('account', function ($query) use ($search): void {
+                        $query->where('name', 'like', $search)
+                            ->orWhere('code', 'like', $search);
+                    });
+            });
+        }
+
+        return $query;
     }
 
     public function create(): View

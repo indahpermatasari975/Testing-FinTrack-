@@ -10,9 +10,85 @@
         <p>Catat dan kelola pemasukan serta pengeluaran Anda</p>
     </div>
 
-    <button type="button" class="btn btn-crud-add" id="btnTambahTransaksi">
-        <i class="bi bi-plus-lg"></i> Catat Transaksi
-    </button>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" id="downloadTransactionsExcel" class="btn btn-outline-success" data-export-url="{{ route('transaksi.export', $filters) }}">
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
+        </button>
+        <button type="button" class="btn btn-crud-add" id="btnTambahTransaksi">
+            <i class="bi bi-plus-lg"></i> Catat Transaksi
+        </button>
+    </div>
+</div>
+
+<form method="GET" action="{{ route('transaksi.index') }}" class="mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-4 col-xl-2">
+            <label for="transactionStartDate" class="form-label">Tanggal mulai</label>
+            <input type="date" id="transactionStartDate" name="start_date" class="form-control" value="{{ $filters['start_date'] ?? '' }}">
+        </div>
+        <div class="col-12 col-md-4 col-xl-2">
+            <label for="transactionEndDate" class="form-label">Tanggal akhir</label>
+            <input type="date" id="transactionEndDate" name="end_date" class="form-control @error('end_date') is-invalid @enderror" value="{{ $filters['end_date'] ?? '' }}">
+            @error('end_date')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="col-12 col-md-4 col-xl-3">
+            <label for="transactionAccountFilter" class="form-label">Akun COA</label>
+            <select id="transactionAccountFilter" name="account_id" class="form-select">
+                <option value="">Semua akun</option>
+                @foreach($accounts as $account)
+                    <option value="{{ $account->id }}" @selected((string) ($filters['account_id'] ?? '') === (string) $account->id)>
+                        {{ $account->code }} · {{ $account->name }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-12 col-md-4 col-xl-2">
+            <label for="transactionTypeFilter" class="form-label">Jenis transaksi</label>
+            <select id="transactionTypeFilter" name="type" class="form-select">
+                <option value="">Semua jenis</option>
+                <option value="income" @selected(($filters['type'] ?? '') === 'income')>Pemasukan</option>
+                <option value="expense" @selected(($filters['type'] ?? '') === 'expense')>Pengeluaran</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-5 col-xl-2">
+            <label for="transactionSearch" class="form-label">Pencarian</label>
+            <input
+                type="search"
+                id="transactionSearch"
+                name="search"
+                class="form-control"
+                value="{{ $filters['search'] ?? '' }}"
+                placeholder="Akun, kode, keterangan"
+            >
+        </div>
+        <div class="col-12 col-md-3 col-xl-1 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Cari</button>
+            <a href="{{ route('transaksi.index') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-4">
+        <div class="crud-card p-3 h-100">
+            <div class="text-secondary small">Total pemasukan</div>
+            <div class="fs-5 fw-semibold">Rp{{ number_format($totalIncome, 0, ',', '.') }}</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="crud-card p-3 h-100">
+            <div class="text-secondary small">Total pengeluaran</div>
+            <div class="fs-5 fw-semibold">Rp{{ number_format($totalExpense, 0, ',', '.') }}</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="crud-card p-3 h-100">
+            <div class="text-secondary small">Jumlah transaksi</div>
+            <div class="fs-5 fw-semibold">{{ number_format($transactionCount, 0, ',', '.') }}</div>
+        </div>
+    </div>
 </div>
 
 <section class="crud-card">
@@ -25,31 +101,21 @@
                     <th>Kode</th>
                     <th>Nama Akun</th>
                     <th>Keterangan</th>
-                    <th>Jenis</th>
-                    <th class="text-end">Jumlah</th>
+                    <th class="text-end">Debit</th>
+                    <th class="text-end">Credit</th>
                     <th class="text-end" style="width: 170px">Aksi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($transactions as $transaction)
-                    @php
-                        $isIncome = $transaction->credit > 0;
-                        $transactionAmount = $isIncome ? $transaction->credit : $transaction->debit;
-                    @endphp
                     <tr>
                         <td>{{ $transactions->firstItem() + $loop->index }}</td>
                         <td class="text-nowrap">{{ $transaction->transaction_date->format('d M Y') }}</td>
                         <td><span class="account-code">{{ $transaction->account->code }}</span></td>
                         <td class="fw-semibold">{{ $transaction->account->name }}</td>
                         <td>{{ $transaction->description }}</td>
-                        <td>
-                            <span class="category-badge {{ $isIncome ? 'income-badge' : 'expense-badge' }}">
-                                {{ $isIncome ? 'Masuk' : 'Keluar' }}
-                            </span>
-                        </td>
-                        <td class="text-end text-nowrap fw-semibold">
-                            Rp{{ number_format($transactionAmount, 0, ',', '.') }}
-                        </td>
+                        <td class="text-end text-nowrap">Rp{{ number_format((float) $transaction->debit, 0, ',', '.') }}</td>
+                        <td class="text-end text-nowrap">Rp{{ number_format((float) $transaction->credit, 0, ',', '.') }}</td>
                         <td class="text-end">
                             <div class="crud-action-group">
                                 <button
@@ -59,7 +125,7 @@
                                     data-account-id="{{ $transaction->account_id }}"
                                     data-date="{{ $transaction->transaction_date->format('Y-m-d') }}"
                                     data-description="{{ $transaction->description }}"
-                                    data-amount="{{ (float) $transactionAmount }}"
+                                    data-amount="{{ (float) ($transaction->credit > 0 ? $transaction->credit : $transaction->debit) }}"
                                 >
                                     Edit
                                 </button>
@@ -188,7 +254,116 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js"></script>
 <script>
+    const exportTransactionsButton = document.getElementById('downloadTransactionsExcel');
+
+    exportTransactionsButton.addEventListener('click', async function () {
+        if (!window.XLSX) {
+            alert('Pustaka Excel belum termuat. Periksa koneksi internet, lalu coba lagi.');
+            return;
+        }
+
+        exportTransactionsButton.disabled = true;
+
+        try {
+            const response = await fetch(exportTransactionsButton.dataset.exportUrl, {
+                headers: { Accept: 'application/json' }
+            });
+
+            if (!response.ok) {
+                throw new Error('Data transaksi gagal dimuat.');
+            }
+
+            const result = await response.json();
+            const rows = [
+                ['Tanggal', 'Kode COA', 'Nama Akun', 'Keterangan', 'Debit', 'Credit'],
+                ...result.transactions.map(function (transaction) {
+                    return [
+                        transaction.date,
+                        transaction.account_code,
+                        transaction.account_name,
+                        transaction.description,
+                        Number(transaction.debit),
+                        Number(transaction.credit)
+                    ];
+                })
+            ];
+            rows.push([
+                'Total Pemasukan & Pengeluaran',
+                '',
+                '',
+                '',
+                Number(result.total_expense),
+                Number(result.total_income)
+            ]);
+
+            const worksheet = XLSX.utils.aoa_to_sheet(rows);
+            const totalRowNumber = rows.length - 1;
+            const headerStyle = {
+                font: { bold: true, color: { rgb: 'FFFFFF' } },
+                fill: { patternType: 'solid', fgColor: { rgb: '08765E' } },
+                alignment: { horizontal: 'center', vertical: 'center' }
+            };
+            const totalLabelStyle = {
+                font: { bold: true, color: { rgb: '243B16' } },
+                fill: { patternType: 'solid', fgColor: { rgb: '92D050' } },
+                alignment: { horizontal: 'center', vertical: 'center' }
+            };
+            const totalAmountStyle = {
+                font: { bold: true, color: { rgb: '243B16' } },
+                fill: { patternType: 'solid', fgColor: { rgb: '92D050' } },
+                alignment: { horizontal: 'right', vertical: 'center' },
+                numFmt: '"Rp" #,##0.00'
+            };
+
+            rows[0].forEach(function (unused, columnNumber) {
+                const address = XLSX.utils.encode_cell({ r: 0, c: columnNumber });
+                worksheet[address].s = headerStyle;
+            });
+
+            for (let rowNumber = 1; rowNumber < rows.length; rowNumber++) {
+                [4, 5].forEach(function (columnNumber) {
+                    const address = XLSX.utils.encode_cell({ r: rowNumber, c: columnNumber });
+                    const cell = worksheet[address];
+                    if (cell) {
+                        cell.z = '"Rp" #,##0.00';
+                    }
+                });
+            }
+
+            for (let columnNumber = 0; columnNumber < 6; columnNumber++) {
+                const address = XLSX.utils.encode_cell({ r: totalRowNumber, c: columnNumber });
+                if (!worksheet[address]) {
+                    worksheet[address] = { t: 's', v: '' };
+                }
+                worksheet[address].s = columnNumber >= 4 ? totalAmountStyle : totalLabelStyle;
+            }
+            worksheet['!merges'] = [{
+                s: { r: totalRowNumber, c: 0 },
+                e: { r: totalRowNumber, c: 3 }
+            }];
+
+            worksheet['!cols'] = [
+                { wch: 14 },
+                { wch: 14 },
+                { wch: 24 },
+                { wch: 40 },
+                { wch: 18 },
+                { wch: 18 }
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Transaksi');
+            XLSX.writeFile(workbook, 'transaksi-{{ now("Asia/Jakarta")->format("Y-m-d") }}.xlsx');
+        } catch (error) {
+            console.error(error);
+            alert('Export Excel gagal. Silakan coba kembali.');
+        } finally {
+            exportTransactionsButton.disabled = false;
+        }
+    });
+
     const transactionModalEl = document.getElementById('transactionModal');
     const transactionModal = new bootstrap.Modal(transactionModalEl);
     const transactionForm = document.getElementById('transactionForm');
@@ -235,8 +410,8 @@
     });
 
     @if($errors->any() && old('modal_mode'))
-        if ("{{ old('modal_mode') }}" === 'edit' && "{{ old('edit_action') }}") {
-            transactionForm.action = "{{ old('edit_action') }}";
+        if (transactionModalMode.value === 'edit' && transactionEditAction.value) {
+            transactionForm.action = transactionEditAction.value;
             transactionMethod.value = 'PUT';
             transactionModalTitle.textContent = 'Edit Transaksi';
         }

@@ -15,6 +15,37 @@
     </button>
 </div>
 
+<form method="GET" action="{{ route('akun.index') }}" class="mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-6">
+            <label for="accountSearch" class="form-label">Cari COA</label>
+            <input
+                type="search"
+                id="accountSearch"
+                name="search"
+                class="form-control"
+                value="{{ $filters['search'] ?? '' }}"
+                placeholder="Masukkan kode atau nama akun"
+            >
+        </div>
+        <div class="col-12 col-md-3">
+            <label for="accountCategoryFilter" class="form-label">Kategori</label>
+            <select id="accountCategoryFilter" name="category_id" class="form-select">
+                <option value="">Semua kategori</option>
+                @foreach($categories as $category)
+                    <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>
+                        {{ $category->name }} ({{ $category->type === 'income' ? 'Pemasukan' : 'Pengeluaran' }})
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Cari</button>
+            <a href="{{ route('akun.index') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
 <section class="crud-card">
     <div class="table-responsive">
         <table class="table crud-table-clean">
@@ -206,8 +237,8 @@
     });
 
     @if($errors->any() && old('modal_mode'))
-        if ("{{ old('modal_mode') }}" === 'edit' && "{{ old('edit_action') }}") {
-            accountForm.action = "{{ old('edit_action') }}";
+        if (accountModalMode.value === 'edit' && accountEditAction.value) {
+            accountForm.action = accountEditAction.value;
             accountMethod.value = 'PUT';
             accountModalTitle.textContent = 'Edit Akun';
         }

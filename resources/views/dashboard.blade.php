@@ -65,14 +65,20 @@
                 </div>
             </div>
             <div class="legend dashboard-chart-legend"><span></span>Pemasukan <span class="orange"></span>Pengeluaran</div>
-            @php $maximum = max(1, (float) collect($chartMonths)->max('income'), (float) collect($chartMonths)->max('expense')); @endphp
+            @php $maximum = 25000000; @endphp
             <div class="finance-chart">
-                <div class="chart-scale"><span>{{ number_format($maximum / 1000000, 0, ',', '.') }} jt</span><span>{{ number_format($maximum * .75 / 1000000, 0, ',', '.') }} jt</span><span>{{ number_format($maximum * .5 / 1000000, 0, ',', '.') }} jt</span><span>{{ number_format($maximum * .25 / 1000000, 0, ',', '.') }} jt</span><span>0 jt</span></div>
+                <div class="chart-scale">
+                    <span>25 jt</span>
+                    <span>18,75 jt</span>
+                    <span>12,5 jt</span>
+                    <span>6,25 jt</span>
+                    <span>0 jt</span>
+                </div>
                 <div class="chart-main"><div class="chart-guides"><i></i><i></i><i></i><i></i></div>
                     @foreach($chartMonths as $month)
                         @php
-                            $incomeHeight = max(2, ((float) $month['income'] / $maximum) * 100);
-                            $expenseHeight = max(2, ((float) $month['expense'] / $maximum) * 100);
+                            $incomeHeight = min(100, max(2, ((float) $month['income'] / $maximum) * 100));
+                            $expenseHeight = min(100, max(2, ((float) $month['expense'] / $maximum) * 100));
                             $incomeInMillions = (float) $month['income'] / 1000000;
                             $expenseInMillions = (float) $month['expense'] / 1000000;
                             $incomeDecimals = floor($incomeInMillions) === $incomeInMillions ? 0 : 1;
@@ -175,14 +181,33 @@
 
     .dashboard-chart-legend {
         margin-top: 6px;
+        margin-bottom: 12px;
     }
 
     .finance-chart {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
         overflow-x: auto;
+        overflow-y: auto;
+        padding-top: 12px;
+        padding-right: 6px;
+    }
+
+    .finance-chart .chart-scale {
+        flex-shrink: 0;
+        min-width: 48px;
+        white-space: nowrap;
+        text-align: right;
+    }
+
+    .finance-chart .chart-scale span {
+        white-space: nowrap;
     }
 
     .finance-chart .chart-main {
-        min-width: 500px;
+        flex: 1;
+        min-width: 520px;
     }
 
     body.dashboard-layout .dashboard-panels .dashboard-panel {
@@ -190,19 +215,25 @@
     }
 
     body.dashboard-layout .dashboard-chart-panel .finance-chart {
-        height: 190px;
+        height: 205px;
     }
 
     body.dashboard-layout .dashboard-chart-panel .chart-scale {
-        height: 155px;
+        height: 165px;
     }
 
     body.dashboard-layout .dashboard-chart-panel .chart-main {
-        height: 185px;
+        height: 205px;
     }
 
     body.dashboard-layout .dashboard-chart-panel .chart-bars {
-        height: 155px;
+        height: 165px;
+    }
+
+    .finance-chart .month-name {
+        display: block;
+        margin-top: 6px;
+        line-height: 1.2;
     }
 
     .calendar-panel {
@@ -306,4 +337,3 @@
     }
 </style>
 @endpush
-

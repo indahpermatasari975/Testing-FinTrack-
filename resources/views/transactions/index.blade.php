@@ -3,6 +3,75 @@
 @section('title', 'Transaksi')
 @section('body-class', 'crud-layout')
 
+@push('styles')
+<style>
+    .transaction-filter-grid {
+        display: grid;
+        grid-template-columns: minmax(140px, .9fr) minmax(140px, .9fr) minmax(180px, 1.15fr) minmax(140px, .9fr) minmax(180px, 1.1fr) auto;
+        align-items: end;
+        gap: 16px 12px;
+    }
+
+    .transaction-filter-field {
+        min-width: 0;
+    }
+
+    .transaction-filter-field .form-label {
+        display: block;
+        margin-bottom: 10px;
+        color: #30475e;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .transaction-filter-field .form-control,
+    .transaction-filter-field .form-select {
+        min-height: 64px;
+    }
+
+    .transaction-filter-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .transaction-filter-actions .btn {
+        min-height: 44px;
+        padding-inline: 18px;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 1300px) {
+        .transaction-filter-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .transaction-filter-search,
+        .transaction-filter-actions {
+            grid-column: 1 / -1;
+        }
+
+        .transaction-filter-actions {
+            justify-content: flex-end;
+        }
+    }
+
+    @media (max-width: 575px) {
+        .transaction-filter-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .transaction-filter-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .transaction-filter-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="crud-page-header">
     <div>
@@ -20,55 +89,57 @@
     </div>
 </div>
 
-<form method="GET" action="{{ route('transaksi.index') }}" class="mb-3">
-    <div class="row g-2 align-items-end">
-        <div class="col-12 col-md-4 col-xl-2">
-            <label for="transactionStartDate" class="form-label">Tanggal mulai</label>
-            <input type="date" id="transactionStartDate" name="start_date" class="form-control" value="{{ $filters['start_date'] ?? '' }}">
+<section class="transaction-filter-section mb-4" aria-label="Filter transaksi">
+    <form method="GET" action="{{ route('transaksi.index') }}">
+        <div class="transaction-filter-grid">
+            <div class="transaction-filter-field">
+                <label for="transactionStartDate" class="form-label">Tanggal mulai</label>
+                <input type="date" id="transactionStartDate" name="start_date" class="form-control" value="{{ $filters['start_date'] ?? '' }}">
+            </div>
+            <div class="transaction-filter-field">
+                <label for="transactionEndDate" class="form-label">Tanggal akhir</label>
+                <input type="date" id="transactionEndDate" name="end_date" class="form-control @error('end_date') is-invalid @enderror" value="{{ $filters['end_date'] ?? '' }}">
+                @error('end_date')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+            <div class="transaction-filter-field transaction-filter-account">
+                <label for="transactionAccountFilter" class="form-label">Akun COA</label>
+                <select id="transactionAccountFilter" name="account_id" class="form-select">
+                    <option value="">Semua akun</option>
+                    @foreach($accounts as $account)
+                        <option value="{{ $account->id }}" @selected((string) ($filters['account_id'] ?? '') === (string) $account->id)>
+                            {{ $account->code }} · {{ $account->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="transaction-filter-field">
+                <label for="transactionTypeFilter" class="form-label">Jenis transaksi</label>
+                <select id="transactionTypeFilter" name="type" class="form-select">
+                    <option value="">Semua jenis</option>
+                    <option value="income" @selected(($filters['type'] ?? '') === 'income')>Pemasukan</option>
+                    <option value="expense" @selected(($filters['type'] ?? '') === 'expense')>Pengeluaran</option>
+                </select>
+            </div>
+            <div class="transaction-filter-field transaction-filter-search">
+                <label for="transactionSearch" class="form-label">Pencarian</label>
+                <input
+                    type="search"
+                    id="transactionSearch"
+                    name="search"
+                    class="form-control"
+                    value="{{ $filters['search'] ?? '' }}"
+                    placeholder="Akun, kode, atau keterangan"
+                >
+            </div>
+            <div class="transaction-filter-actions">
+                <button type="submit" class="btn btn-primary">Cari</button>
+                <a href="{{ route('transaksi.index') }}" class="btn btn-outline-secondary">Reset</a>
+            </div>
         </div>
-        <div class="col-12 col-md-4 col-xl-2">
-            <label for="transactionEndDate" class="form-label">Tanggal akhir</label>
-            <input type="date" id="transactionEndDate" name="end_date" class="form-control @error('end_date') is-invalid @enderror" value="{{ $filters['end_date'] ?? '' }}">
-            @error('end_date')
-                <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
-        </div>
-        <div class="col-12 col-md-4 col-xl-3">
-            <label for="transactionAccountFilter" class="form-label">Akun COA</label>
-            <select id="transactionAccountFilter" name="account_id" class="form-select">
-                <option value="">Semua akun</option>
-                @foreach($accounts as $account)
-                    <option value="{{ $account->id }}" @selected((string) ($filters['account_id'] ?? '') === (string) $account->id)>
-                        {{ $account->code }} · {{ $account->name }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-12 col-md-4 col-xl-2">
-            <label for="transactionTypeFilter" class="form-label">Jenis transaksi</label>
-            <select id="transactionTypeFilter" name="type" class="form-select">
-                <option value="">Semua jenis</option>
-                <option value="income" @selected(($filters['type'] ?? '') === 'income')>Pemasukan</option>
-                <option value="expense" @selected(($filters['type'] ?? '') === 'expense')>Pengeluaran</option>
-            </select>
-        </div>
-        <div class="col-12 col-md-5 col-xl-2">
-            <label for="transactionSearch" class="form-label">Pencarian</label>
-            <input
-                type="search"
-                id="transactionSearch"
-                name="search"
-                class="form-control"
-                value="{{ $filters['search'] ?? '' }}"
-                placeholder="Akun, kode, keterangan"
-            >
-        </div>
-        <div class="col-12 col-md-3 col-xl-1 d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Cari</button>
-            <a href="{{ route('transaksi.index') }}" class="btn btn-outline-secondary">Reset</a>
-        </div>
-    </div>
-</form>
+    </form>
+</section>
 
 <div class="row g-3 mb-3">
     <div class="col-12 col-md-4">

@@ -11,12 +11,6 @@
             <h1>Notifikasi</h1>
             <p>Pantau pengeluaran dan aktivitas keuangan harianmu.</p>
         </div>
-        <form method="POST" action="{{ route('notifikasi.read-all') }}">
-            @csrf
-            <button class="btn notification-mark-all" type="submit" @disabled(($unreadNotificationsCount ?? 0) === 0)>
-                <i class="bi bi-check2-all me-2"></i>Tandai Semua Dibaca
-            </button>
-        </form>
     </header>
 
     <section class="row g-3 notification-stats" aria-label="Ringkasan hari ini">

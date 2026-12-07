@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
     {
         $user = User::firstOrCreate(
             ['email' => 'test@example.com'],
-            ['name' => 'Test User', 'password' => Hash::make('password')],
+            ['name' => 'Admin', 'password' => Hash::make('password')],
         );
 
         $categories = [

@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="id">
 <head>
@@ -2246,7 +2245,7 @@
                         data-bs-toggle="dropdown"
                         aria-expanded="false">
 
-                    Admin
+                    {{ auth()->user()?->name ?? 'User' }}
                     <span>&#9662;</span>
 
                 </button>
@@ -2254,7 +2253,7 @@
                 <div class="dropdown-menu dropdown-menu-end admin-menu">
 
                     <div class="admin-menu-user">
-                        {{ auth()->user()->name }}
+                        {{ auth()->user()?->email ?? auth()->user()?->name }}
                     </div>
 
                     <form method="POST" action="{{ route('logout') }}">

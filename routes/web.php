@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\AccountController;
@@ -9,7 +8,18 @@ use App\Http\Controllers\FinancialNotificationController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TransactionController;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
+
+// ==========================================
+// ROUTE PEMICU CRON JOB EKSTERNAL
+// ==========================================
+
+Route::get('/cron-fintrack-2000', function () {
+    Artisan::call('notifications:daily-expense-summary');
+
+    return response('OK', 200);
+});
 
 // ==========================================
 // ROUTE LOGIN DAN REGISTER

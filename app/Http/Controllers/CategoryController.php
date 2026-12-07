@@ -17,7 +17,7 @@ class CategoryController extends Controller
             'type' => ['nullable', 'in:income,expense'],
         ]);
 
-        $query = Category::withCount('accounts');
+        $query = $request->user()->categories()->withCount('accounts');
 
         if (! empty($filters['search'])) {
             $query->where('name', 'like', '%'.$filters['search'].'%');
@@ -51,21 +51,25 @@ class CategoryController extends Controller
             'type' => 'required|in:income,expense',
         ]);
 
-        Category::create($data);
+        $request->user()->categories()->create($data);
 
         return redirect()->route('kategori.index')
             ->with('success', 'Kategori berhasil ditambahkan.');
     }
 
     // Menampilkan form edit kategori
-    public function edit(Category $category): View
+    public function edit(Request $request, Category $category): View
     {
+        $category = $request->user()->categories()->findOrFail($category->id);
+
         return view('categories.form', compact('category'));
     }
 
     // Memperbarui kategori
     public function update(Request $request, Category $category): RedirectResponse
     {
+        $category = $request->user()->categories()->findOrFail($category->id);
+
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'required|in:income,expense',
@@ -78,8 +82,10 @@ class CategoryController extends Controller
     }
 
     // Menghapus kategori
-    public function destroy(Category $category): RedirectResponse
+    public function destroy(Request $request, Category $category): RedirectResponse
     {
+        $category = $request->user()->categories()->findOrFail($category->id);
+
         if ($category->accounts()->exists()) {
             return redirect()->route('kategori.index')
                 ->with('error', 'Kategori tidak dapat dihapus karena masih digunakan oleh akun.');

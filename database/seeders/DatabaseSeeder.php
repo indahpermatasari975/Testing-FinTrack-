@@ -2,9 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Account;
-use App\Models\Category;
-use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -19,7 +16,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        User::firstOrCreate(
+        $user = User::firstOrCreate(
             ['email' => 'test@example.com'],
             ['name' => 'Test User', 'password' => Hash::make('password')],
         );
@@ -33,7 +30,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($categories as $name => $type) {
-            Category::updateOrCreate(['name' => $name], ['type' => $type]);
+            $user->categories()->updateOrCreate(['name' => $name], ['type' => $type]);
         }
 
         $accounts = [
@@ -48,9 +45,11 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($accounts as [$code, $name, $categoryName]) {
-            Account::updateOrCreate(
+            $category = $user->categories()->where('name', $categoryName)->firstOrFail();
+
+            $user->accounts()->updateOrCreate(
                 ['code' => $code],
-                ['name' => $name, 'category_id' => Category::where('name', $categoryName)->value('id')],
+                ['name' => $name, 'category_id' => $category->id],
             );
         }
 
@@ -83,9 +82,9 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($transactions as [$date, $accountCode, $description, $debit, $credit]) {
-            $account = Account::where('code', $accountCode)->firstOrFail();
+            $account = $user->accounts()->where('code', $accountCode)->firstOrFail();
 
-            Transaction::firstOrCreate(
+            $user->transactions()->firstOrCreate(
                 [
                     'account_id' => $account->id,
                     'transaction_date' => $date,

@@ -11,6 +11,11 @@ class Budget extends Model
 
     protected $casts = ['month' => 'integer', 'year' => 'integer', 'amount' => 'decimal:2'];
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

@@ -48,9 +48,10 @@ class FinancialNotification extends Model
      *     message: string
      * }
      */
-    public static function dailyExpenseSummary(string $date): array
+    public static function dailyExpenseSummary(string $date, User $user): array
     {
         $categories = Transaction::query()
+            ->where('transactions.user_id', $user->id)
             ->join('accounts', 'accounts.id', '=', 'transactions.account_id')
             ->join('categories', 'categories.id', '=', 'accounts.category_id')
             ->where('categories.type', 'expense')

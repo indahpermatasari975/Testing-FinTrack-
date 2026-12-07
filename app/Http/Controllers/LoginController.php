@@ -10,22 +10,50 @@ use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
+    /**
+     * Menampilkan halaman login.
+     */
     public function show(): View
     {
-        return view('auth.login', ['pageMode' => 'login']);
+        return view('auth.login', [
+            'pageMode' => 'login',
+        ]);
     }
 
+    /**
+     * Menampilkan halaman registrasi.
+     */
     public function showRegister(): View
     {
-        return view('auth.login', ['pageMode' => 'register']);
+        return view('auth.login', [
+            'pageMode' => 'register',
+        ]);
     }
 
+    /**
+     * Memproses registrasi pengguna.
+     */
     public function register(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                'unique:users,email',
+            ],
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'confirmed',
+            ],
         ], [
             'name.required' => 'Nama wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
@@ -36,44 +64,76 @@ class LoginController extends Controller
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
-        $user = User::create([
+        // Membuat akun baru.
+        // Password otomatis di-hash oleh model User.
+        User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'],
         ]);
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect()->route('dashboard')->with('success', 'Registrasi berhasil. Selamat datang di FinTrack.');
+        // Tidak melakukan login otomatis.
+        // Pengguna harus login secara manual.
+        return redirect()
+            ->route('login')
+            ->with(
+                'success',
+                'Registrasi berhasil! Silakan login menggunakan akun Anda.'
+            );
     }
 
+    /**
+     * Memproses autentikasi pengguna.
+     */
     public function authenticate(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
+            'email' => [
+                'required',
+                'email',
+            ],
+            'password' => [
+                'required',
+                'string',
+            ],
         ], [
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Masukkan alamat email yang benar.',
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            return back()->withErrors(['email' => 'Email atau kata sandi tidak cocok.'])->onlyInput('email');
+        // Memeriksa email dan password.
+        if (! Auth::attempt(
+            $credentials,
+            $request->boolean('remember')
+        )) {
+            return back()
+                ->withErrors([
+                    'email' => 'Email atau kata sandi tidak cocok.',
+                ])
+                ->onlyInput('email');
         }
 
+        // Regenerasi session untuk keamanan.
         $request->session()->regenerate();
 
+        // Masuk ke dashboard setelah login berhasil.
         return redirect()->intended(route('dashboard'));
     }
 
+    /**
+     * Memproses logout.
+     */
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
+
         $request->session()->invalidate();
+
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()
+            ->route('login')
+            ->with('success', 'Anda berhasil logout.');
     }
 }

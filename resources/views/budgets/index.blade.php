@@ -20,16 +20,17 @@
 
         <div class="budget-hero-actions">
             <form method="GET" action="{{ route('anggaran.index') }}" class="budget-month-form">
-                <div class="budget-month-select">
-                    <i class="bi bi-calendar3"></i>
-                    <select name="periode" class="form-select" onchange="this.form.submit()" aria-label="Pilih bulan anggaran">
-                        @foreach($periodOptions as $option)
-                            <option value="{{ $option['value'] }}" @selected($selectedPeriod === $option['value'])>
-                                {{ $option['label'] }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+                <label for="budgetPeriod" class="visually-hidden">Pilih bulan anggaran</label>
+                <input
+                    type="month"
+                    id="budgetPeriod"
+                    name="periode"
+                    class="form-control budget-period-input"
+                    value="{{ $selectedPeriod }}"
+                    onchange="this.form.submit()"
+                    aria-label="Pilih bulan anggaran"
+                    required
+                >
             </form>
 
             <button type="button" class="btn btn-crud-add" id="btnTambahAnggaran">
@@ -540,26 +541,23 @@
         flex-wrap: wrap;
     }
 
-    .budget-month-select {
-        display: flex;
-        align-items: center;
-        gap: 8px;
+    .budget-period-input {
+        width: 190px;
+        min-height: 42px;
+        appearance: auto;
         background: #ffffff;
         border: 1px solid #dbe5ec;
         border-radius: 10px;
-        padding: 4px 10px 4px 12px;
-        color: #475569;
-    }
-
-    .budget-month-select .form-select {
-        border: none;
-        min-height: 32px;
-        padding: 2px 26px 2px 4px;
+        padding: 8px 12px;
         font-size: 13px;
         font-weight: 600;
         color: #1e293b;
-        background-color: transparent;
         box-shadow: none;
+    }
+
+    .budget-period-input:focus {
+        border-color: #07966f;
+        box-shadow: 0 0 0 3px rgba(7, 150, 111, 0.12);
     }
 
     .budget-stat-card {
@@ -1007,6 +1005,12 @@
         .budget-hero {
             flex-direction: column;
             align-items: flex-start;
+        }
+
+        .budget-hero-actions,
+        .budget-month-form,
+        .budget-period-input {
+            width: 100%;
         }
     }
 </style>

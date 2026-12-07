@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Account;
 use App\Models\Transaction;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +16,7 @@ class TransactionController extends Controller
     public function index(Request $request): View
     {
         $filters = $this->validatedFilters($request);
-        $query = $this->filteredTransactions($filters);
+        $query = $this->filteredTransactions($request->user(), $filters);
 
         $summary = (clone $query)->toBase()
             ->selectRaw('COALESCE(SUM(transactions.credit), 0) as total_income')
@@ -30,7 +30,7 @@ class TransactionController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $accounts = Account::with('category')
+        $accounts = $request->user()->accounts()->with('category')
             ->orderBy('code')
             ->get();
 
@@ -51,7 +51,7 @@ class TransactionController extends Controller
     public function export(Request $request): JsonResponse
     {
         $filters = $this->validatedFilters($request);
-        $query = $this->filteredTransactions($filters);
+        $query = $this->filteredTransactions($request->user(), $filters);
         $summary = (clone $query)->toBase()
             ->selectRaw('COALESCE(SUM(transactions.credit), 0) as total_income')
             ->selectRaw('COALESCE(SUM(transactions.debit), 0) as total_expense')
@@ -86,15 +86,21 @@ class TransactionController extends Controller
                 'date_format:Y-m-d',
                 Rule::when($request->filled('start_date'), ['after_or_equal:start_date']),
             ],
-            'account_id' => ['nullable', 'integer', 'exists:accounts,id'],
+            'account_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('accounts', 'id')->where(fn ($query) => $query->where('user_id', $request->user()->id)),
+            ],
             'type' => ['nullable', 'in:income,expense'],
             'search' => ['nullable', 'string', 'max:100'],
         ]);
     }
 
-    private function filteredTransactions(array $filters): Builder
+    private function filteredTransactions(User $user, array $filters): Builder
     {
-        $query = Transaction::with('account.category');
+        $query = Transaction::query()
+            ->where('transactions.user_id', $user->id)
+            ->with('account.category');
 
         if (! empty($filters['start_date'])) {
             $query->whereDate('transaction_date', '>=', $filters['start_date']);
@@ -128,17 +134,20 @@ class TransactionController extends Controller
         return $query;
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('transactions.form', ['transaction' => new Transaction(['transaction_date' => now()->toDateString()]), 'accounts' => Account::with('category')->orderBy('code')->get()]);
+        return view('transactions.form', [
+            'transaction' => new Transaction(['transaction_date' => now()->toDateString()]),
+            'accounts' => $request->user()->accounts()->with('category')->orderBy('code')->get(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validatedData($request);
-        $account = Account::with('category')->findOrFail($data['account_id']);
+        $account = $request->user()->accounts()->with('category')->findOrFail($data['account_id']);
         $isIncome = $account->category->type === 'income';
-        Transaction::create([
+        $request->user()->transactions()->create([
             'account_id' => $account->id,
             'transaction_date' => $data['date'],
             'description' => $data['description'],
@@ -149,15 +158,21 @@ class TransactionController extends Controller
         return redirect()->route('transaksi.index')->with('success', 'Transaksi berhasil ditambahkan.');
     }
 
-    public function edit(Transaction $transaction): View
+    public function edit(Request $request, Transaction $transaction): View
     {
-        return view('transactions.form', ['transaction' => $transaction, 'accounts' => Account::with('category')->orderBy('code')->get()]);
+        $transaction = $request->user()->transactions()->findOrFail($transaction->id);
+
+        return view('transactions.form', [
+            'transaction' => $transaction,
+            'accounts' => $request->user()->accounts()->with('category')->orderBy('code')->get(),
+        ]);
     }
 
     public function update(Request $request, Transaction $transaction): RedirectResponse
     {
+        $transaction = $request->user()->transactions()->findOrFail($transaction->id);
         $data = $this->validatedData($request);
-        $account = Account::with('category')->findOrFail($data['account_id']);
+        $account = $request->user()->accounts()->with('category')->findOrFail($data['account_id']);
         $isIncome = $account->category->type === 'income';
         $transaction->update([
             'account_id' => $account->id,
@@ -170,8 +185,9 @@ class TransactionController extends Controller
         return redirect()->route('transaksi.index')->with('success', 'Transaksi berhasil diperbarui.');
     }
 
-    public function destroy(Transaction $transaction): RedirectResponse
+    public function destroy(Request $request, Transaction $transaction): RedirectResponse
     {
+        $transaction = $request->user()->transactions()->findOrFail($transaction->id);
         $transaction->delete();
 
         return back()->with('success', 'Transaksi berhasil dihapus.');
@@ -180,7 +196,10 @@ class TransactionController extends Controller
     private function validatedData(Request $request): array
     {
         return $request->validate([
-            'account_id' => ['required', 'exists:accounts,id'],
+            'account_id' => [
+                'required',
+                Rule::exists('accounts', 'id')->where(fn ($query) => $query->where('user_id', $request->user()->id)),
+            ],
             'date' => ['required', 'date'],
             'description' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999'],

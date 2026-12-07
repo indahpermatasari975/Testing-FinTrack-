@@ -12,30 +12,35 @@ Artisan::command('inspire', function () {
 
 Artisan::command('notifications:daily-expense-summary', function (): void {
     $summaryDate = now('Asia/Jakarta')->toDateString();
-    $summary = FinancialNotification::dailyExpenseSummary($summaryDate);
-    $encodedDetails = json_encode($summary['category_details'], JSON_THROW_ON_ERROR);
     $usersProcessed = 0;
 
-    User::query()->select('id')->chunkById(100, function ($users) use ($summaryDate, $summary, $encodedDetails, &$usersProcessed): void {
-        $rows = $users->map(fn (User $user): array => [
-            'user_id' => $user->id,
-            'title' => 'Ringkasan pengeluaran harian',
-            'message' => $summary['message'],
-            'type' => 'daily_expense',
-            'total_expense' => $summary['total_expense'],
-            'transaction_count' => $summary['transaction_count'],
-            'category_details' => $encodedDetails,
-            'summary_date' => $summaryDate,
-            'fingerprint' => 'daily-expense-'.$summaryDate,
-        ])->all();
+    User::query()->select('id')->chunkById(100, function ($users) use ($summaryDate, &$usersProcessed): void {
+        $rows = [];
 
-        FinancialNotification::upsert(
-            $rows,
-            ['user_id', 'type', 'summary_date'],
-            ['title', 'message', 'total_expense', 'transaction_count', 'category_details', 'fingerprint'],
-        );
+        foreach ($users as $user) {
+            $summary = FinancialNotification::dailyExpenseSummary($summaryDate, $user);
+            $rows[] = [
+                'user_id' => $user->id,
+                'title' => 'Ringkasan pengeluaran harian',
+                'message' => $summary['message'],
+                'type' => 'daily_expense',
+                'total_expense' => $summary['total_expense'],
+                'transaction_count' => $summary['transaction_count'],
+                'category_details' => json_encode($summary['category_details'], JSON_THROW_ON_ERROR),
+                'summary_date' => $summaryDate,
+                'fingerprint' => 'daily-expense-'.$summaryDate,
+            ];
+        }
 
-        $usersProcessed += count($rows);
+        if ($users->isNotEmpty()) {
+            FinancialNotification::upsert(
+                $rows,
+                ['user_id', 'type', 'summary_date'],
+                ['title', 'message', 'total_expense', 'transaction_count', 'category_details', 'fingerprint'],
+            );
+        }
+
+        $usersProcessed += $users->count();
     });
 
     $this->info("Ringkasan {$summaryDate} diproses untuk {$usersProcessed} pengguna.");

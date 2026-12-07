@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\Transaction;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -11,7 +10,8 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
-        $latestDate = Transaction::max('transaction_date');
+        $user = $request->user();
+        $latestDate = $user->transactions()->max('transaction_date');
         $selectedMonth = $request->validate([
             'bulan' => ['nullable', 'date_format:Y-m'],
         ])['bulan'] ?? ($latestDate ? date('Y-m', strtotime($latestDate)) : now('Asia/Jakarta')->format('Y-m'));
@@ -25,7 +25,7 @@ class ReportController extends Controller
             $monthStartDate = $month.'-01';
             $monthEndDate = date('Y-m-t', strtotime($monthStartDate));
 
-            $monthlyCategoryTotals[$month] = Transaction::query()
+            $monthlyCategoryTotals[$month] = $user->transactions()
                 ->join('accounts', 'transactions.account_id', '=', 'accounts.id')
                 ->whereBetween('transactions.transaction_date', [$monthStartDate, $monthEndDate])
                 ->select('accounts.category_id')
@@ -36,10 +36,10 @@ class ReportController extends Controller
                 ->keyBy('category_id');
         }
 
-        $categories = Category::where('type', 'income')
+        $categories = $user->categories()->where('type', 'income')
             ->orderBy('name')
             ->get()
-            ->concat(Category::where('type', 'expense')->orderBy('name')->get());
+            ->concat($user->categories()->where('type', 'expense')->orderBy('name')->get());
 
         $rows = $categories->map(function (Category $category) use ($monthlyCategoryTotals, $months): array {
             $amounts = [];

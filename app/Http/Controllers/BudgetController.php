@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Budget;
-use App\Models\Category;
 use App\Models\FinancialNotification;
 use App\Models\Transaction;
 use Illuminate\Contracts\View\View;
@@ -15,6 +14,7 @@ class BudgetController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = $request->user();
         $namaBulan = [
             1 => 'Januari',
             2 => 'Februari',
@@ -46,14 +46,14 @@ class BudgetController extends Controller
         ];
 
         // Kumpulkan semua bulan yang memiliki anggaran atau transaksi, ditambah bulan sekarang
-        $budgetPeriods = Budget::select('year', 'month')
+        $budgetPeriods = $user->budgets()->select('year', 'month')
             ->distinct()
             ->orderByDesc('year')
             ->orderByDesc('month')
             ->get()
             ->map(fn (Budget $item): string => sprintf('%04d-%02d', $item->year, $item->month));
 
-        $transactionPeriods = Transaction::select('transaction_date')
+        $transactionPeriods = $user->transactions()->select('transaction_date')
             ->distinct()
             ->get()
             ->map(fn (Transaction $item): string => $item->transaction_date->format('Y-m'))
@@ -81,17 +81,8 @@ class BudgetController extends Controller
 
         [$selectedYear, $selectedMonth] = array_map('intval', explode('-', $selectedPeriod));
 
-        $periodOptions = $allPeriods->map(function (string $period) use ($namaBulan): array {
-            [$year, $month] = array_map('intval', explode('-', $period));
-
-            return [
-                'value' => $period,
-                'label' => $namaBulan[$month].' '.$year,
-            ];
-        });
-
         // Ambil anggaran dan total pengeluaran kategori pada bulan terpilih
-        $budgets = Budget::with('category')
+        $budgets = $user->budgets()->with('category')
             ->where('year', $selectedYear)
             ->where('month', $selectedMonth)
             ->orderByDesc('amount')
@@ -101,6 +92,7 @@ class BudgetController extends Controller
         $endDate = date('Y-m-t', strtotime($startDate));
 
         $usedByCategory = Transaction::query()
+            ->where('transactions.user_id', $user->id)
             ->join('accounts', 'accounts.id', '=', 'transactions.account_id')
             ->join('categories', 'categories.id', '=', 'accounts.category_id')
             ->where('categories.type', 'expense')
@@ -177,11 +169,11 @@ class BudgetController extends Controller
             $monthStart = sprintf('%04d-%02d-01', $year, $month);
             $monthEnd = date('Y-m-t', strtotime($monthStart));
 
-            $monthBudget = (float) Budget::where('year', $year)
+            $monthBudget = (float) $user->budgets()->where('year', $year)
                 ->where('month', $month)
                 ->sum('amount');
 
-            $monthExpense = (float) Transaction::query()
+            $monthExpense = (float) $user->transactions()
                 ->join('accounts', 'accounts.id', '=', 'transactions.account_id')
                 ->join('categories', 'categories.id', '=', 'accounts.category_id')
                 ->where('categories.type', 'expense')
@@ -198,12 +190,12 @@ class BudgetController extends Controller
         }
 
         // Ambil 3 aktivitas anggaran terakhir
-        $recentActivities = Budget::with('category')
+        $recentActivities = $user->budgets()->with('category')
             ->latest('updated_at')
             ->take(3)
             ->get();
 
-        $categories = Category::where('type', 'expense')
+        $categories = $user->categories()->where('type', 'expense')
             ->orderBy('name')
             ->get();
 
@@ -211,7 +203,6 @@ class BudgetController extends Controller
             'selectedPeriod',
             'selectedMonth',
             'selectedYear',
-            'periodOptions',
             'budgetRows',
             'totalBudget',
             'totalUsed',
@@ -228,27 +219,36 @@ class BudgetController extends Controller
         ));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('budgets.form', ['budget' => new Budget(['month' => now()->month, 'year' => now()->year]), 'categories' => Category::where('type', 'expense')->orderBy('name')->get()]);
+        return view('budgets.form', [
+            'budget' => new Budget(['month' => now()->month, 'year' => now()->year]),
+            'categories' => $request->user()->categories()->where('type', 'expense')->orderBy('name')->get(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $budget = Budget::create($this->validatedData($request));
+        $budget = $request->user()->budgets()->create($this->validatedData($request));
 
         return redirect()
             ->route('anggaran.index', ['periode' => sprintf('%04d-%02d', $budget->year, $budget->month)])
             ->with('success', 'Anggaran berhasil ditambahkan.');
     }
 
-    public function edit(Budget $budget): View
+    public function edit(Request $request, Budget $budget): View
     {
-        return view('budgets.form', ['budget' => $budget, 'categories' => Category::where('type', 'expense')->orderBy('name')->get()]);
+        $budget = $request->user()->budgets()->findOrFail($budget->id);
+
+        return view('budgets.form', [
+            'budget' => $budget,
+            'categories' => $request->user()->categories()->where('type', 'expense')->orderBy('name')->get(),
+        ]);
     }
 
     public function update(Request $request, Budget $budget): RedirectResponse
     {
+        $budget = $request->user()->budgets()->findOrFail($budget->id);
         $budget->update($this->validatedData($request, $budget));
 
         return redirect()
@@ -256,8 +256,9 @@ class BudgetController extends Controller
             ->with('success', 'Anggaran berhasil diperbarui.');
     }
 
-    public function destroy(Budget $budget): RedirectResponse
+    public function destroy(Request $request, Budget $budget): RedirectResponse
     {
+        $budget = $request->user()->budgets()->findOrFail($budget->id);
         $periode = sprintf('%04d-%02d', $budget->year, $budget->month);
         $budget->delete();
 
@@ -274,8 +275,13 @@ class BudgetController extends Controller
             'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
             'category_id' => [
                 'required',
-                Rule::exists('categories', 'id')->where(fn ($query) => $query->where('type', 'expense')),
-                Rule::unique('budgets')->where(fn ($query) => $query->where('month', $request->integer('month'))->where('year', $request->integer('year')))->ignore($budget),
+                Rule::exists('categories', 'id')->where(fn ($query) => $query
+                    ->where('user_id', $request->user()->id)
+                    ->where('type', 'expense')),
+                Rule::unique('budgets')->where(fn ($query) => $query
+                    ->where('user_id', $request->user()->id)
+                    ->where('month', $request->integer('month'))
+                    ->where('year', $request->integer('year')))->ignore($budget),
             ],
         ]);
     }

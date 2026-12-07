@@ -21,7 +21,7 @@ class LoginControllerTest extends TestCase
             ->assertSee(route('login'), false);
     }
 
-    public function test_registration_creates_a_user_and_logs_them_in(): void
+    public function test_registration_creates_a_user_and_redirects_to_login_before_authentication(): void
     {
         $response = $this->post(route('register.store'), [
             'name' => 'FinTrack User',
@@ -30,15 +30,38 @@ class LoginControllerTest extends TestCase
             'password_confirmation' => 'secure-pass-123',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('login'));
         $this->assertDatabaseHas('users', [
             'name' => 'FinTrack User',
             'email' => 'user@example.com',
         ]);
 
         $user = User::where('email', 'user@example.com')->firstOrFail();
-        $this->assertAuthenticatedAs($user);
+        $this->assertGuest();
         $this->assertSame(true, Hash::check('secure-pass-123', $user->password));
+
+        $this->post(route('login.authenticate'), [
+            'email' => 'user@example.com',
+            'password' => 'secure-pass-123',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_logout_returns_the_user_to_login(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('logout'))
+            ->assertRedirect(route('login'))
+            ->assertGuest();
+    }
+
+    public function test_guest_cannot_open_the_dashboard(): void
+    {
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('login'));
     }
 
     public function test_registration_rejects_an_email_that_is_already_registered(): void

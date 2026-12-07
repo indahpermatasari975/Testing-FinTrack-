@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Account;
-use App\Models\Category;
 use App\Models\FinancialNotification;
 use App\Models\Transaction;
 use App\Models\User;
@@ -20,21 +18,31 @@ class NotificationSummaryTest extends TestCase
         $this->travelTo(now('Asia/Jakarta')->setDate(2026, 12, 6)->setTime(19, 59));
         $firstUser = User::factory()->create();
         $secondUser = User::factory()->create();
-        $transport = Category::create(['name' => 'Transport Expense', 'type' => 'expense']);
-        $meal = Category::create(['name' => 'Meal Expense', 'type' => 'expense']);
-        $salary = Category::create(['name' => 'Salary', 'type' => 'income']);
-        $transportAccount = Account::create(['code' => '601', 'name' => 'Bensin', 'category_id' => $transport->id]);
-        $mealAccount = Account::create(['code' => '602', 'name' => 'Makan siang', 'category_id' => $meal->id]);
-        $salaryAccount = Account::create(['code' => '401', 'name' => 'Gaji', 'category_id' => $salary->id]);
-        Transaction::create(['transaction_date' => '2026-12-06', 'account_id' => $transportAccount->id, 'description' => 'Isi bensin', 'debit' => 50000, 'credit' => 0]);
-        Transaction::create(['transaction_date' => '2026-12-06', 'account_id' => $mealAccount->id, 'description' => 'Makan siang', 'debit' => 25000, 'credit' => 0]);
-        Transaction::create(['transaction_date' => '2026-12-06', 'account_id' => $salaryAccount->id, 'description' => 'Gaji masuk', 'debit' => 0, 'credit' => 5000000]);
-        Transaction::create(['transaction_date' => '2026-12-05', 'account_id' => $transportAccount->id, 'description' => 'Transaksi kemarin', 'debit' => 90000, 'credit' => 0]);
+        $transport = $firstUser->categories()->create(['name' => 'Transport Expense', 'type' => 'expense']);
+        $meal = $firstUser->categories()->create(['name' => 'Meal Expense', 'type' => 'expense']);
+        $salary = $firstUser->categories()->create(['name' => 'Salary', 'type' => 'income']);
+        $transportAccount = $firstUser->accounts()->create(['code' => '601', 'name' => 'Bensin', 'category_id' => $transport->id]);
+        $mealAccount = $firstUser->accounts()->create(['code' => '602', 'name' => 'Makan siang', 'category_id' => $meal->id]);
+        $salaryAccount = $firstUser->accounts()->create(['code' => '401', 'name' => 'Gaji', 'category_id' => $salary->id]);
+        $firstUser->transactions()->create(['transaction_date' => '2026-12-06', 'account_id' => $transportAccount->id, 'description' => 'Isi bensin', 'debit' => 50000, 'credit' => 0]);
+        $firstUser->transactions()->create(['transaction_date' => '2026-12-06', 'account_id' => $mealAccount->id, 'description' => 'Makan siang', 'debit' => 25000, 'credit' => 0]);
+        $firstUser->transactions()->create(['transaction_date' => '2026-12-06', 'account_id' => $salaryAccount->id, 'description' => 'Gaji masuk', 'debit' => 0, 'credit' => 5000000]);
+        $firstUser->transactions()->create(['transaction_date' => '2026-12-05', 'account_id' => $transportAccount->id, 'description' => 'Transaksi kemarin', 'debit' => 90000, 'credit' => 0]);
+        $otherCategory = $secondUser->categories()->create(['name' => 'Private expense', 'type' => 'expense']);
+        $otherAccount = $secondUser->accounts()->create(['code' => '601', 'name' => 'Private account', 'category_id' => $otherCategory->id]);
+        $secondUser->transactions()->create([
+            'transaction_date' => '2026-12-06',
+            'account_id' => $otherAccount->id,
+            'description' => 'Private expense',
+            'debit' => 9000,
+            'credit' => 0,
+        ]);
 
         $this->assertSame('2026-12-06', now('Asia/Jakarta')->toDateString());
-        $this->assertSame(3, Transaction::whereDate('transaction_date', '2026-12-06')->count());
+        $this->assertSame(4, Transaction::whereDate('transaction_date', '2026-12-06')->count());
         Artisan::call('notifications:daily-expense-summary');
         $firstNotification = FinancialNotification::where('user_id', $firstUser->id)->firstOrFail();
+        $secondNotification = FinancialNotification::where('user_id', $secondUser->id)->firstOrFail();
         $firstNotification->update(['is_read' => true]);
         Artisan::call('notifications:daily-expense-summary');
 
@@ -43,7 +51,8 @@ class NotificationSummaryTest extends TestCase
         $this->assertSame(2, $firstNotification->fresh()->transaction_count);
         $this->assertSame('Transport Expense', $firstNotification->fresh()->category_details[0]['name']);
         $this->assertTrue($firstNotification->fresh()->is_read);
-        $this->assertDatabaseHas('notifications', ['user_id' => $secondUser->id, 'summary_date' => '2026-12-06']);
+        $this->assertSame(9000.0, (float) $secondNotification->fresh()->total_expense);
+        $this->assertSame(1, $secondNotification->fresh()->transaction_count);
     }
 
     public function test_daily_summary_is_stored_when_the_day_has_no_expenses(): void
@@ -73,6 +82,10 @@ class NotificationSummaryTest extends TestCase
             ->assertNotFound();
 
         $this->actingAs($owner)
+            ->post(route('notifikasi.read', $otherNotification))
+            ->assertNotFound();
+
+        $this->actingAs($owner)
             ->post(route('notifikasi.read', $readNotification))
             ->assertRedirect(route('notifikasi.index'));
 
@@ -99,13 +112,22 @@ class NotificationSummaryTest extends TestCase
     {
         $user = User::factory()->create();
         $otherUser = User::factory()->create();
-        $expenseCategory = Category::create(['name' => 'Transport Expense', 'type' => 'expense']);
-        $incomeCategory = Category::create(['name' => 'Salary', 'type' => 'income']);
-        $expenseAccount = Account::create(['code' => '601', 'name' => 'Bensin', 'category_id' => $expenseCategory->id]);
-        $incomeAccount = Account::create(['code' => '401', 'name' => 'Gaji', 'category_id' => $incomeCategory->id]);
+        $expenseCategory = $user->categories()->create(['name' => 'Transport Expense', 'type' => 'expense']);
+        $incomeCategory = $user->categories()->create(['name' => 'Salary', 'type' => 'income']);
+        $expenseAccount = $user->accounts()->create(['code' => '601', 'name' => 'Bensin', 'category_id' => $expenseCategory->id]);
+        $incomeAccount = $user->accounts()->create(['code' => '401', 'name' => 'Gaji', 'category_id' => $incomeCategory->id]);
         $today = now('Asia/Jakarta')->toDateString();
-        Transaction::create(['transaction_date' => $today, 'account_id' => $expenseAccount->id, 'description' => 'Isi bensin', 'debit' => 50000, 'credit' => 0]);
-        Transaction::create(['transaction_date' => $today, 'account_id' => $incomeAccount->id, 'description' => 'Gaji masuk', 'debit' => 0, 'credit' => 5000000]);
+        $user->transactions()->create(['transaction_date' => $today, 'account_id' => $expenseAccount->id, 'description' => 'Isi bensin', 'debit' => 50000, 'credit' => 0]);
+        $user->transactions()->create(['transaction_date' => $today, 'account_id' => $incomeAccount->id, 'description' => 'Gaji masuk', 'debit' => 0, 'credit' => 5000000]);
+        $otherCategory = $otherUser->categories()->create(['name' => 'Private expense', 'type' => 'expense']);
+        $otherAccount = $otherUser->accounts()->create(['code' => '601', 'name' => 'Private account', 'category_id' => $otherCategory->id]);
+        $otherUser->transactions()->create([
+            'transaction_date' => $today,
+            'account_id' => $otherAccount->id,
+            'description' => 'Private expense',
+            'debit' => 900000,
+            'credit' => 0,
+        ]);
         FinancialNotification::create(['user_id' => $user->id, 'title' => 'Notifikasi saya', 'message' => 'Ringkasan milik pengguna.']);
         FinancialNotification::create(['user_id' => $otherUser->id, 'title' => 'Notifikasi privat', 'message' => 'Jangan ditampilkan.']);
 
@@ -113,6 +135,7 @@ class NotificationSummaryTest extends TestCase
             ->get(route('notifikasi.index', ['filter' => 'unread']))
             ->assertOk()
             ->assertSee('Rp50.000')
+            ->assertDontSee('Rp900.000')
             ->assertSee('Ringkasan milik pengguna.')
             ->assertDontSee('Jangan ditampilkan.')
             ->assertSee('1 belum dibaca');

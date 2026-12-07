@@ -23,7 +23,7 @@ class FinancialNotificationController extends Controller
 
         $notifications = $notificationsQuery->paginate(8)->withQueryString();
         $today = now('Asia/Jakarta')->toDateString();
-        $summary = FinancialNotification::dailyExpenseSummary($today);
+        $summary = FinancialNotification::dailyExpenseSummary($today, $request->user());
         $todayCategories = $summary['categories'];
         $totalExpense = $summary['total_expense'];
         $transactionCount = $summary['transaction_count'];

@@ -9,10 +9,10 @@ class Transaction extends Model
 {
     protected $fillable = [
         'transaction_date',
-        'account_id',
         'description',
         'debit',
         'credit',
+        'account_id',
     ];
 
     protected $casts = [
@@ -20,6 +20,11 @@ class Transaction extends Model
         'debit' => 'decimal:2',
         'credit' => 'decimal:2',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function account(): BelongsTo
     {

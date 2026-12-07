@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Budget;
-use App\Models\Transaction;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -12,6 +10,7 @@ class DashboardController extends Controller
 {
     public function index(Request $request): View
     {
+        $user = $request->user();
         $filters = $request->validate([
             'month' => ['nullable', 'date_format:Y-m'],
         ]);
@@ -24,9 +23,9 @@ class DashboardController extends Controller
         $previousMonthEnd = $previousMonthDate->endOfMonth()->toDateString();
         $selectedChartYear = $selectedDate->year;
 
-        $currentMonthTransactions = Transaction::query()
+        $currentMonthTransactions = $user->transactions()
             ->whereBetween('transaction_date', [$monthStart, $monthEnd]);
-        $previousMonthTransactions = Transaction::query()
+        $previousMonthTransactions = $user->transactions()
             ->whereBetween('transaction_date', [$previousMonthStart, $previousMonthEnd]);
 
         $income = (float) (clone $currentMonthTransactions)->sum('credit');
@@ -39,14 +38,14 @@ class DashboardController extends Controller
         $expenseTrend = $expense > $previousExpense ? 'Naik' : ($expense < $previousExpense ? 'Turun' : 'Tidak berubah');
         $netTrend = $net > $previousNet ? 'Naik' : ($net < $previousNet ? 'Turun' : 'Tidak berubah');
 
-        $totalBudget = (float) Budget::query()
+        $totalBudget = (float) $user->budgets()
             ->where('month', $selectedDate->month)
             ->where('year', $selectedDate->year)
             ->sum('amount');
 
         $chartStart = CarbonImmutable::create($selectedChartYear, 1, 1);
         $chartEnd = $chartStart->endOfYear();
-        $monthlyTotals = Transaction::query()
+        $monthlyTotals = $user->transactions()
             ->whereBetween('transaction_date', [$chartStart->toDateString(), $chartEnd->toDateString()])
             ->selectRaw('SUBSTR(transaction_date, 6, 2) as month_number, SUM(credit) as income, SUM(debit) as expense')
             ->groupByRaw('SUBSTR(transaction_date, 6, 2)')
@@ -65,14 +64,15 @@ class DashboardController extends Controller
             })
             ->all();
 
-        $transactions = Transaction::with('account')
+        $transactions = $user->transactions()
+            ->with('account')
             ->whereBetween('transaction_date', [$monthStart, $monthEnd])
             ->latest('transaction_date')
             ->latest('id')
             ->take(5)
             ->get();
 
-        $calendarTransactionCounts = Transaction::query()
+        $calendarTransactionCounts = $user->transactions()
             ->whereBetween('transaction_date', [$monthStart, $monthEnd])
             ->select('transaction_date')
             ->selectRaw('COUNT(*) as transaction_count')

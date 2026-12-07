@@ -2,9 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Account;
-use App\Models\Category;
-use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -16,18 +13,29 @@ class ReportControllerTest extends TestCase
     public function test_profit_loss_report_and_export_rows_cover_three_months_ending_with_selected_month(): void
     {
         $user = User::factory()->create();
-        $salaryCategory = Category::create(['name' => 'Salary', 'type' => 'income']);
-        $otherIncomeCategory = Category::create(['name' => 'Other Income', 'type' => 'income']);
-        $mealCategory = Category::create(['name' => 'Meal Expense', 'type' => 'expense']);
-        $salaryAccount = Account::create(['code' => '401', 'name' => 'Monthly Salary', 'category_id' => $salaryCategory->id]);
-        $otherIncomeAccount = Account::create(['code' => '402', 'name' => 'Side Income', 'category_id' => $otherIncomeCategory->id]);
-        $mealAccount = Account::create(['code' => '601', 'name' => 'Lunch', 'category_id' => $mealCategory->id]);
+        $salaryCategory = $user->categories()->create(['name' => 'Salary', 'type' => 'income']);
+        $otherIncomeCategory = $user->categories()->create(['name' => 'Other Income', 'type' => 'income']);
+        $mealCategory = $user->categories()->create(['name' => 'Meal Expense', 'type' => 'expense']);
+        $salaryAccount = $user->accounts()->create(['code' => '401', 'name' => 'Monthly Salary', 'category_id' => $salaryCategory->id]);
+        $otherIncomeAccount = $user->accounts()->create(['code' => '402', 'name' => 'Side Income', 'category_id' => $otherIncomeCategory->id]);
+        $mealAccount = $user->accounts()->create(['code' => '601', 'name' => 'Lunch', 'category_id' => $mealCategory->id]);
 
-        Transaction::create(['transaction_date' => '2022-01-10', 'account_id' => $salaryAccount->id, 'description' => 'January salary', 'debit' => 0, 'credit' => 1000000]);
-        Transaction::create(['transaction_date' => '2022-01-15', 'account_id' => $otherIncomeAccount->id, 'description' => 'January side income', 'debit' => 0, 'credit' => 500000]);
-        Transaction::create(['transaction_date' => '2022-01-20', 'account_id' => $mealAccount->id, 'description' => 'January lunch', 'debit' => 250000, 'credit' => 0]);
-        Transaction::create(['transaction_date' => '2021-12-20', 'account_id' => $salaryAccount->id, 'description' => 'December salary', 'debit' => 0, 'credit' => 700000]);
-        Transaction::create(['transaction_date' => '2022-02-10', 'account_id' => $salaryAccount->id, 'description' => 'February salary', 'debit' => 0, 'credit' => 2000000]);
+        $user->transactions()->create(['transaction_date' => '2022-01-10', 'account_id' => $salaryAccount->id, 'description' => 'January salary', 'debit' => 0, 'credit' => 1000000]);
+        $user->transactions()->create(['transaction_date' => '2022-01-15', 'account_id' => $otherIncomeAccount->id, 'description' => 'January side income', 'debit' => 0, 'credit' => 500000]);
+        $user->transactions()->create(['transaction_date' => '2022-01-20', 'account_id' => $mealAccount->id, 'description' => 'January lunch', 'debit' => 250000, 'credit' => 0]);
+        $user->transactions()->create(['transaction_date' => '2021-12-20', 'account_id' => $salaryAccount->id, 'description' => 'December salary', 'debit' => 0, 'credit' => 700000]);
+        $user->transactions()->create(['transaction_date' => '2022-02-10', 'account_id' => $salaryAccount->id, 'description' => 'February salary', 'debit' => 0, 'credit' => 2000000]);
+
+        $otherUser = User::factory()->create();
+        $otherCategory = $otherUser->categories()->create(['name' => 'Private income', 'type' => 'income']);
+        $otherAccount = $otherUser->accounts()->create(['code' => '401', 'name' => 'Private salary', 'category_id' => $otherCategory->id]);
+        $otherUser->transactions()->create([
+            'transaction_date' => '2022-01-10',
+            'account_id' => $otherAccount->id,
+            'description' => 'Private January salary',
+            'debit' => 0,
+            'credit' => 50000000,
+        ]);
 
         $response = $this->actingAs($user)
             ->get(route('laporan.index', ['bulan' => '2022-01']));

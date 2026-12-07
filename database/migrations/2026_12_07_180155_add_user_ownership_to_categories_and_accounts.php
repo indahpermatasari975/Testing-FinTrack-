@@ -24,7 +24,7 @@ return new class extends Migration
             );
         }
 
-        if ($accountsHaveOwner && ! $categoriesHaveOwner && DB::table('accounts')->exists()) {
+        if (! $categoriesHaveOwner && DB::table('accounts')->exists()) {
             throw new RuntimeException(
                 'Accounts cannot be checked because their categories have no recorded owner.'
             );
@@ -33,16 +33,18 @@ return new class extends Migration
         if ($accountsHaveOwner && $categoriesHaveOwner && DB::table('accounts')
             ->leftJoin('users', 'users.id', '=', 'accounts.user_id')
             ->leftJoin('categories', 'categories.id', '=', 'accounts.category_id')
-            ->whereNull('users.id')
-            ->orWhereNull('categories.user_id')
-            ->orWhereColumn('accounts.user_id', '!=', 'categories.user_id')
+            ->where(function ($query): void {
+                $query->whereNull('users.id')
+                    ->orWhereNull('categories.user_id')
+                    ->orWhereColumn('accounts.user_id', '!=', 'categories.user_id');
+            })
             ->exists()) {
             throw new RuntimeException(
                 'Account ownership does not match its category. Resolve the ownership before migrating.'
             );
         }
 
-        if (! $accountsHaveOwner && DB::table('accounts')
+        if (! $accountsHaveOwner && $categoriesHaveOwner && DB::table('accounts')
             ->leftJoin('categories', 'categories.id', '=', 'accounts.category_id')
             ->whereNull('categories.user_id')
             ->exists()) {

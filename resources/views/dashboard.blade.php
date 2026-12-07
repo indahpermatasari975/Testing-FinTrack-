@@ -138,6 +138,7 @@
 
         <div class="col-12 col-xl-6"><section class="card-soft section-card dashboard-panel dashboard-recent-panel">
             <div class="panel-heading"><h2 class="section-title"><span class="panel-symbol"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M6 3h8M6 8h8M6 13h8M2 3h.1M2 8h.1M2 13h.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span> Transaksi Terbaru</h2><a href="{{ route('transaksi.index') }}" class="see-all">Lihat Semua &#8594;</a></div>
+            <p class="dashboard-table-scroll-hint">Geser tabel ke samping untuk melihat semua kolom</p>
             <div class="table-responsive">
                 <table class="table dashboard-table">
                     <thead>
@@ -353,90 +354,79 @@
             gap: 8px;
         }
 
-        body.dashboard-layout .dashboard-recent-panel .table-responsive {
-            overflow: visible;
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table-scroll-hint {
+            display: block;
+            margin: 0 0 8px;
+            color: #71839a;
+            font-size: 10px;
         }
 
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table,
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody {
-            display: block;
-            width: 100%;
+        body.dashboard-layout .dashboard-recent-panel .table-responsive {
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
         }
 
         body.dashboard-layout .dashboard-recent-panel .dashboard-table {
+            display: table;
+            width: 100%;
+            min-width: 620px;
+            table-layout: fixed;
             margin-bottom: 0;
         }
 
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table thead {
-            display: none;
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody {
+            display: table-row-group;
         }
 
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody tr:not(.dashboard-empty-row) {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            gap: 8px 12px;
-            padding: 12px 0;
-            border-bottom: 1px solid #eef2f6;
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table thead {
+            display: table-header-group;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(1) {
+            width: 17%;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(2) {
+            width: 22%;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(3) {
+            width: 37%;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(4) {
+            width: 24%;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody tr {
+            display: table-row;
         }
 
         body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td {
-            display: block;
-            min-width: 0;
-            padding: 0;
-            border: 0;
-            font-size: 12px;
+            display: table-cell;
+            padding: 8px 10px;
+            border-bottom: 1px solid #eef2f6;
+            font-size: 11px;
             line-height: 1.35;
         }
 
         body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td::before {
-            display: block;
-            margin-bottom: 3px;
-            color: #71839a;
-            content: attr(data-label);
-            font-size: 9px;
-            font-weight: 700;
-            letter-spacing: .04em;
-            text-transform: uppercase;
+            display: none;
+            content: none;
         }
 
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td:nth-child(1) {
-            grid-column: 1;
-            grid-row: 1;
-        }
-
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td:nth-child(2) {
-            grid-column: 1 / -1;
-            grid-row: 2;
-        }
-
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td:nth-child(3) {
-            grid-column: 1 / -1;
-            grid-row: 3;
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table .description-cell {
             overflow-wrap: anywhere;
             white-space: normal;
-        }
-
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td:nth-child(4) {
-            grid-column: 2;
-            grid-row: 1;
-        }
-
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody tr.dashboard-empty-row {
-            display: block;
-            border: 0;
-        }
-
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody tr.dashboard-empty-row td {
-            padding: 16px 0 !important;
-            text-align: center;
-        }
-
-        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody tr.dashboard-empty-row td::before {
-            content: none;
         }
     }
 
     @media (min-width: 576px) {
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table-scroll-hint {
+            display: none;
+        }
+
         body.dashboard-layout .dashboard-recent-panel .dashboard-table {
             width: 100%;
             table-layout: fixed;

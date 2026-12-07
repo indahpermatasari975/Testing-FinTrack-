@@ -136,16 +136,28 @@
             </section>
         </div>
 
-        <div class="col-12 col-xl-6"><section class="card-soft section-card dashboard-panel">
+        <div class="col-12 col-xl-6"><section class="card-soft section-card dashboard-panel dashboard-recent-panel">
             <div class="panel-heading"><h2 class="section-title"><span class="panel-symbol"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M6 3h8M6 8h8M6 13h8M2 3h.1M2 8h.1M2 13h.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span> Transaksi Terbaru</h2><a href="{{ route('transaksi.index') }}" class="see-all">Lihat Semua &#8594;</a></div>
-            <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>Tanggal</th><th>Nama Akun</th><th>Keterangan</th><th class="text-end">Nominal</th></tr></thead><tbody>
-            @forelse($transactions as $transaction)
-                @php $transactionAmount = $transaction->credit > 0 ? $transaction->credit : $transaction->debit; @endphp
-                <tr><td class="text-nowrap">{{ $transaction->transaction_date->format('j M Y') }}</td><td>{{ $transaction->account->name }}</td><td class="description-cell">{{ $transaction->description }}</td><td class="text-end text-nowrap">Rp{{ number_format($transactionAmount, 0, ',', '.') }}</td></tr>
-            @empty
-                <tr><td colspan="4" class="text-center text-secondary py-4">Belum ada transaksi.</td></tr>
-            @endforelse
-            </tbody></table></div>
+            <div class="table-responsive">
+                <table class="table dashboard-table">
+                    <thead>
+                        <tr><th>Tanggal</th><th>Nama Akun</th><th>Keterangan</th><th class="text-end">Nominal</th></tr>
+                    </thead>
+                    <tbody>
+                        @forelse($transactions as $transaction)
+                            @php $transactionAmount = $transaction->credit > 0 ? $transaction->credit : $transaction->debit; @endphp
+                            <tr>
+                                <td data-label="Tanggal" class="text-nowrap">{{ $transaction->transaction_date->format('j M Y') }}</td>
+                                <td data-label="Nama akun">{{ $transaction->account->name }}</td>
+                                <td data-label="Keterangan" class="description-cell">{{ $transaction->description }}</td>
+                                <td data-label="Nominal" class="text-end text-nowrap">Rp{{ number_format($transactionAmount, 0, ',', '.') }}</td>
+                            </tr>
+                        @empty
+                            <tr class="dashboard-empty-row"><td colspan="4" class="text-center text-secondary py-4">Belum ada transaksi.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </section></div>
     </div>
 </div>
@@ -333,6 +345,94 @@
 
         .calendar-count {
             font-size: 8px;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .panel-heading {
+            height: auto;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .table-responsive {
+            overflow: visible;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table,
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody {
+            display: block;
+            width: 100%;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table {
+            margin-bottom: 0;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table thead {
+            display: none;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody tr:not(.dashboard-empty-row) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #eef2f6;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td {
+            display: block;
+            min-width: 0;
+            padding: 0;
+            border: 0;
+            font-size: 12px;
+            line-height: 1.35;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td::before {
+            display: block;
+            margin-bottom: 3px;
+            color: #71839a;
+            content: attr(data-label);
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td:nth-child(1) {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td:nth-child(2) {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td:nth-child(3) {
+            grid-column: 1 / -1;
+            grid-row: 3;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody td:nth-child(4) {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody tr.dashboard-empty-row {
+            display: block;
+            border: 0;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody tr.dashboard-empty-row td {
+            padding: 16px 0 !important;
+            text-align: center;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table tbody tr.dashboard-empty-row td::before {
+            content: none;
         }
     }
 </style>

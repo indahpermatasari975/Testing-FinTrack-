@@ -435,5 +435,38 @@
             content: none;
         }
     }
+
+    @media (min-width: 576px) {
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table {
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(1) {
+            width: 17%;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(2) {
+            width: 22%;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(3) {
+            width: 37%;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(4) {
+            width: 24%;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(2),
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table td:nth-child(2) {
+            padding-right: 18px;
+        }
+
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table th:nth-child(3),
+        body.dashboard-layout .dashboard-recent-panel .dashboard-table td:nth-child(3) {
+            padding-left: 18px;
+        }
+    }
 </style>
 @endpush

@@ -138,7 +138,6 @@
 
         <div class="col-12 col-xl-6"><section class="card-soft section-card dashboard-panel dashboard-recent-panel">
             <div class="panel-heading"><h2 class="section-title"><span class="panel-symbol"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M6 3h8M6 8h8M6 13h8M2 3h.1M2 8h.1M2 13h.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span> Transaksi Terbaru</h2><a href="{{ route('transaksi.index') }}" class="see-all">Lihat Semua &#8594;</a></div>
-            <p class="dashboard-table-scroll-hint">Geser tabel ke samping untuk melihat semua kolom</p>
             <div class="table-responsive">
                 <table class="table dashboard-table">
                     <thead>
